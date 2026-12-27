@@ -29,7 +29,7 @@
 
                 <div class="stats-wrap" id="visits">
                   <h2>Visits</h2>
-                  <table class="stats-table">
+                  <table class="stats-table stats-table-summary">
                     <thead>
                       <tr>
                         <th></th>
@@ -43,11 +43,11 @@
                     <tbody>
                       <tr>
                         <td>Page views</td>
-                        <td class="num">{{ stats.summary.last_day }}</td>
-                        <td class="num">{{ stats.summary.avg7 }}</td>
-                        <td class="num">{{ stats.summary.avg30 }}</td>
-                        <td class="num">{{ stats.summary.avg365 }}</td>
-                        <td class="num">{{ stats.summary.all_time }}</td>
+                        <td class="num" data-label="Last day">{{ stats.summary.last_day }}</td>
+                        <td class="num" data-label="7-day avg.">{{ stats.summary.avg7 }}</td>
+                        <td class="num" data-label="30-day avg.">{{ stats.summary.avg30 }}</td>
+                        <td class="num" data-label="365-day avg.">{{ stats.summary.avg365 }}</td>
+                        <td class="num" data-label="All time">{{ stats.summary.all_time }}</td>
                       </tr>
                     </tbody>
                   </table>
