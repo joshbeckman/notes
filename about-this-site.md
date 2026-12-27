@@ -67,7 +67,7 @@ The site fonts are [IBM Plex](https://www.ibm.com/plex/) and [Berkeley Mono](htt
 
 Network graph views are powered by [vis-network](https://www.joshbeckman.org/blog/building-a-network-graph-site-index).
 
-Popularity is tracked by [Goatcounter](https://www.goatcounter.com/) - public stats are available at [/analytics](https://www.joshbeckman.org/analytics).
+Popularity is tracked by [Goatcounter](https://www.goatcounter.com/) - public stats are available at [/stats](https://www.joshbeckman.org/stats) and the raw dashboard at [GoatCounter](https://joshbeckman.goatcounter.com).
 
 Guestbook comments are powered by [Cusdis](https://cusdis.com/).
 

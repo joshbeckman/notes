@@ -1,0 +1,16 @@
+<div class="stats-wrap">
+  <h2 id="{{ include.id }}">{{ include.title }}</h2>
+  <table class="stats-table">
+    <thead>
+      <tr><th>Page</th><th class="num">Visits</th></tr>
+    </thead>
+    <tbody>
+      {% for row in include.rows %}
+      <tr>
+        <td><a href="{{ row.path }}">{{ row.title }}</a><span class="stats-path">{{ row.path }}</span></td>
+        <td class="num">{{ row.visits }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

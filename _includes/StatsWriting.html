@@ -1,0 +1,31 @@
+{% assign table = include.table %}
+<div class="stats-wrap">
+  <h2 id="{{ table.id }}">{{ table.title }}</h2>
+  <table class="stats-table">
+    <thead>
+      <tr><th>Writing</th><th class="num">Visits</th></tr>
+    </thead>
+    <tbody>
+      {% for row in table.rows %}
+      <tr>
+        <td><a href="{{ row.path }}">{{ row.title }}</a>{% if row.kind != '' %}<span class="stats-kind">{{ row.kind }}</span>{% endif %}</td>
+        <td class="num">{{ row.visits }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if table.id == 'writing-all' %}
+  <p class="stats-caption">All time starts on {{ include.first_date }}. Older writing's best days aren't counted.</p>
+  {% endif %}
+</div>
+{% if table.charts.size > 0 %}
+<div class="stats-chart-grid">
+  {% for chart in table.charts %}
+  <figure class="stats-mini">
+    <figcaption><a href="{{ chart.path }}">{{ chart.title }}</a></figcaption>
+    {% include StatsPlot.html chart=chart small=true %}
+  </figure>
+  {% endfor %}
+</div>
+<p class="stats-caption">Visits a day to the top {{ table.charts.size }} over {{ table.range_label }}. A dashed line marks when a piece was published.</p>
+{% endif %}

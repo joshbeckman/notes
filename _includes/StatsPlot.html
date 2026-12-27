@@ -1,0 +1,20 @@
+{% assign chart = include.chart %}
+<div class="gc-chart{% if include.small %} gc-chart-small{% endif %}"{% if chart.group %} data-group="{{ chart.group }}"{% endif %} data-max="{{ chart.max }}" data-start="{{ chart.start }}" data-values="{{ chart.values }}">
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="gc-chart-svg" role="img" aria-label="{{ chart.label | escape }}">
+    {% for tick in chart.yticks %}
+    <line x1="0" x2="100" y1="{{ tick.pos }}" y2="{{ tick.pos }}" class="gc-grid" stroke-width="1" vector-effect="non-scaling-stroke"/>
+    {% endfor %}
+    <rect class="gc-band" y="0" height="100" visibility="hidden"/>
+    {% if chart.marker %}
+    <line x1="{{ chart.marker.pos }}" x2="{{ chart.marker.pos }}" y1="0" y2="100" class="gc-pub" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/>
+    {% endif %}
+    <path d="{{ chart.area }}" class="gc-area"/>
+    <path d="{{ chart.line }}" class="gc-line" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+  </svg>
+  {% for tick in chart.yticks %}<span class="gc-y" style="top: {{ tick.pos }}%">{{ tick.label }}</span>{% endfor %}
+  <div class="gc-x">{% for tick in chart.xticks %}<span style="left: {{ tick.pos }}%">{{ tick.label }}</span>{% endfor %}</div>
+  {% if chart.marker %}<span class="gc-marker" style="left: {{ chart.marker.pos }}%">{{ chart.marker.label }}</span>{% endif %}
+  {% for spike in chart.spikes %}<span class="gc-spike" style="left: {{ spike.x }}%; top: {{ spike.y }}%">{{ spike.number }}</span>{% endfor %}
+  <div class="gc-dot" hidden></div>
+  <div class="gc-tip" hidden></div>
+</div>
