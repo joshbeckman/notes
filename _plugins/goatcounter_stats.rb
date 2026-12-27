@@ -4,10 +4,10 @@ require 'net/http'
 require 'json'
 require 'uri'
 require 'date'
-require 'cgi'
 require 'time'
 require 'fileutils'
 require 'thread'
+require 'nokogiri'
 
 module JoshStats
   # Builds the model for /stats from the public GoatCounter dashboard endpoints.
@@ -190,9 +190,11 @@ module JoshStats
 
     def fetch_totals(start_date, end_date)
       resp = fetch_widget(1, start_date, end_date, total: 0)
-      raw = resp['html'][/data-stats="([^"]+)"/, 1]
-      raise 'No daily stats in GoatCounter totals response' unless raw
-      stats = JSON.parse(CGI.unescapeHTML(raw))
+      doc = Nokogiri::HTML.fragment(resp['html'].to_s)
+      node = doc.at_css('[data-stats]')
+      raw = node && node['data-stats']
+      raise 'No daily stats in GoatCounter totals response' if raw.nil? || raw.empty?
+      stats = JSON.parse(raw)
       daily = {}
       stats.each { |entry| daily[entry['day']] = entry['daily'].to_i }
       [daily, daily.values.sum]
@@ -231,40 +233,43 @@ module JoshStats
     # ---- parsing ----------------------------------------------------------
 
     def parse_pages(html)
-      rows = []
-      html.to_s.scan(/<tr id="([^"]*)" data-id="([^"]*)" data-count="(\d+)".*?<\/tr>/m) do |path, id, count|
-        tr = Regexp.last_match(0)
-        title_match = tr[/<small class="page-title[^"]*">(.*?)<\/small>/m, 1]
-        stats_match = tr[/data-stats="([^"]*)"/, 1]
-        stats = stats_match ? JSON.parse(CGI.unescapeHTML(stats_match)) : []
-        rows << {
-          'path' => CGI.unescapeHTML(path),
-          'id' => id,
-          'count' => count.to_i,
-          'title' => clean_text(title_match),
+      doc = Nokogiri::HTML.fragment(html.to_s)
+      doc.css('tr[id][data-id][data-count]').map do |row|
+        title_node = row.at_css('small.page-title')
+        stats_node = row.at_css('[data-stats]')
+        stats = if stats_node && stats_node['data-stats']
+                  JSON.parse(stats_node['data-stats'])
+                else
+                  []
+                end
+        {
+          'path' => row['id'].to_s,
+          'id' => row['data-id'].to_s,
+          'count' => row['data-count'].to_i,
+          'title' => title_node ? clean_text(title_node.text) : '',
           'stats' => stats
         }
       end
-      rows
     end
 
     def parse_hrows(html)
-      rows = []
-      html.to_s.scan(/<div class="[^"]*" data-key="([^"]*)">\s*<span class="col-count col-perc">([^<]*)<\/span>\s*<span class="col-name">(.*?)<\/span>\s*<span class="col-count">([^<]*)<\/span>/m) do |key, perc, name_html, count_html|
-        cutoff = name_html[/<span class="cutoff">(.*?)<\/span>/m, 1] || name_html
-        name = clean_text(cutoff)
-        rows << {
-          'key' => CGI.unescapeHTML(key.to_s),
-          'name' => name,
-          'percent' => perc.to_s.strip,
-          'count' => count_html.to_s.gsub(/[^0-9]/, '').to_i
+      doc = Nokogiri::HTML.fragment(html.to_s)
+      doc.css('div[data-key]').map do |row|
+        perc_node = row.at_css('.col-perc')
+        name_node = row.at_css('.cutoff') || row.at_css('.col-name')
+        count_nodes = row.css('.col-count')
+        count_node = count_nodes.last
+        {
+          'key' => row['data-key'].to_s,
+          'name' => name_node ? clean_text(name_node.text) : '',
+          'percent' => perc_node ? perc_node.text.to_s.strip : '',
+          'count' => count_node ? count_node.text.to_s.gsub(/[^0-9]/, '').to_i : 0
         }
       end
-      rows
     end
 
-    def clean_text(fragment)
-      CGI.unescapeHTML(fragment.to_s.gsub(/<[^>]+>/, ' ')).gsub(/\s+/, ' ').strip
+    def clean_text(text)
+      text.to_s.gsub(/\s+/, ' ').strip
     end
 
     # ---- model building ---------------------------------------------------
