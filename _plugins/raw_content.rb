@@ -6,7 +6,7 @@ module RawContent
   class Generator < Jekyll::Generator
     def generate(site)
       posts = site.posts.docs
-      pages = site.pages.reject { |p| p.url.include?('assets') || p.url.include?('.json') }
+      pages = site.pages.reject { |p| p.url.include?('assets') || p.url.include?('.json') || p.data['on_this_day_episode'] }
       all_docs = posts + pages
 
       backlinks_index = build_backlinks_index(all_docs)

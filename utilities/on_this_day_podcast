@@ -12,7 +12,8 @@ edge-tts, and writes:
 
 The daily GitHub Actions workflow commits the result. Keep the feed and episode
 pages unlisted: they are public files on GitHub Pages, so this is obscurity, not
-access control.
+access control. Episodes follow the UTC calendar date that the site's On This Day
+page uses when GitHub Actions builds it, and skip unpublished or encrypted posts.
 """
 from __future__ import annotations
 
@@ -29,10 +30,10 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import yaml
 
@@ -40,7 +41,6 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE_URL = "https://www.joshbeckman.org"
 VOICE_CANDIDATES = ("en-US-AndrewNeural", "en-US-BrianNeural", "en-US-GuyNeural")
 DEFAULT_MODEL = "claude-haiku-5-5"
-TIMEZONE = ZoneInfo("America/Chicago")
 
 DATA_FILE = Path("_data/on_this_day_episodes.json")
 FEED_FILE = Path("feed/on-this-day.rss")
@@ -53,6 +53,7 @@ POST_ROOTS = ("blog", "notes", "replies", "exercise", "proverbs", "talks")
 
 FM_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", re.S)
 DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+DATE_FILENAME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-")
 EMOJI_RE = re.compile(
     "[" "\U0001f000-\U0001faff" "\U00002600-\U000027bf" "\U0000fe0f" "\U0000200d" "]+"
 )
@@ -75,7 +76,10 @@ def strip_emoji(text: str) -> str:
 
 
 def clean_spoken(text: object) -> str:
-    text = str(text or "").strip()
+    if not isinstance(text, str):
+        return ""
+    text = text.strip()
+    text = re.sub(r"<[^>]+>", "", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     text = re.sub(r"https?://\S+", "", text)
     text = re.sub(r"[*_`]+", "", text)
@@ -107,18 +111,64 @@ def clean_markdown(raw: str) -> str:
 
 
 def parse_post_date(value: object, filename: str) -> dt.date | None:
+    """Return the UTC calendar date Jekyll/Liquid formats for a post.
+
+    GitHub Actions builds the site in UTC, and the On This Day page compares the
+    Liquid date filter's month-day strings. Normalize timestamp offsets to UTC so
+    this generator picks the same posts as that page.
+    """
     if isinstance(value, dt.datetime):
+        if value.tzinfo is not None:
+            return value.astimezone(dt.timezone.utc).date()
         return value.date()
     if isinstance(value, dt.date):
         return value
     if isinstance(value, str):
-        match = DATE_RE.search(value)
+        match = re.match(
+            r"^(\d{4})-(\d{2})-(\d{2})"
+            r"(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?\s*(Z|[+-]\d{2}:?\d{2})?)?",
+            value.strip(),
+        )
         if match:
-            return dt.date(*(int(part) for part in match.groups()))
+            year, month, day, hour, minute, second, fraction, zone = match.groups()
+            if hour is None:
+                return dt.date(int(year), int(month), int(day))
+            tzinfo = dt.timezone.utc
+            if zone and zone != "Z":
+                sign = 1 if zone[0] == "+" else -1
+                digits = zone[1:].replace(":", "")
+                tzinfo = dt.timezone(sign * dt.timedelta(hours=int(digits[:2]), minutes=int(digits[2:])))
+            microseconds = int((fraction or "0")[:6].ljust(6, "0"))
+            timestamp = dt.datetime(
+                int(year), int(month), int(day), int(hour), int(minute), int(second or 0),
+                microseconds, tzinfo=tzinfo,
+            )
+            return timestamp.astimezone(dt.timezone.utc).date()
     match = DATE_RE.search(filename)
     if match:
         return dt.date(*(int(part) for part in match.groups()))
     return None
+
+
+def jekyll_slugify_pretty(value: str) -> str:
+    """Jekyll::Utils.slugify(value, mode: "pretty", cased: true), used by :title."""
+    out = []
+    previous_dash = False
+    for char in value:
+        category = unicodedata.category(char)
+        allowed = (
+            char in "._~!$&'()+,;=@"
+            or category.startswith("L")
+            or category.startswith("M")
+            or category == "Nd"
+        )
+        if allowed:
+            out.append(char)
+            previous_dash = False
+        elif not previous_dash:
+            out.append("-")
+            previous_dash = True
+    return "".join(out).strip("-")
 
 
 def read_post(path: Path, root: Path) -> dict | None:
@@ -144,18 +194,25 @@ def read_post(path: Path, root: Path) -> dict | None:
         posts_index = rel_parts.index("_posts")
     except ValueError:
         return None
-    dirs = list(rel_parts[:posts_index])
+    if fm.get("published") is False or str(fm.get("published", "")).lower() == "false":
+        return None
+    if fm.get("encrypted"):
+        return None
     filename = rel_parts[-1]
-    slug = str(fm.get("slug") or re.sub(r"^\d{4}-\d{2}-\d{2}-", "", filename)[:-3])
-    categories = list(dirs)
+    if not DATE_FILENAME_RE.match(filename) or not filename.endswith((".md", ".html")):
+        return None
+    dirs = list(rel_parts[:posts_index])
+    raw_slug = fm.get("slug") or re.sub(r"^\d{4}-\d{2}-\d{2}-", "", filename).rsplit(".", 1)[0]
+    slug = jekyll_slugify_pretty(str(raw_slug))
+    categories = [str(c).strip("/").lower() for c in dirs]
     fm_categories = fm.get("category") or fm.get("categories") or []
     if isinstance(fm_categories, str):
         fm_categories = [fm_categories]
     for category in fm_categories:
-        category = str(category).strip("/")
+        category = str(category).strip("/").lower()
         if category and category not in categories:
             categories.append(category)
-    url = "/" + "/".join([*(str(c).strip("/") for c in categories), slug])
+    url = "/" + "/".join([*categories, slug])
 
     kind = "/".join(dirs) or "post"
     body = clean_markdown(match.group(2))
@@ -208,7 +265,7 @@ def collect_candidates(day: dt.date, root: Path) -> list[dict]:
             if Path(dirpath).name != "_posts":
                 continue
             for filename in filenames:
-                if not filename.endswith(".md"):
+                if not filename.endswith((".md", ".html")):
                     continue
                 post = read_post(Path(dirpath) / filename, root)
                 if post is None:
@@ -416,6 +473,7 @@ def fallback_script(day_label: str, chosen: list[dict]) -> dict:
 
 def script_from_llm(parsed: dict, day_label: str, chosen: list[dict], model: str) -> dict | None:
     items = []
+    indices: list[int] = []
     used_ids: set[int] = set()
     raw_items = parsed.get("items")
     if not isinstance(raw_items, list):
@@ -423,9 +481,14 @@ def script_from_llm(parsed: dict, day_label: str, chosen: list[dict], model: str
     for raw_item in raw_items:
         if not isinstance(raw_item, dict):
             continue
-        try:
-            index = int(raw_item.get("id"))
-        except (TypeError, ValueError):
+        raw_id = raw_item.get("id")
+        if isinstance(raw_id, bool):
+            continue
+        if isinstance(raw_id, int):
+            index = raw_id
+        elif isinstance(raw_id, str) and raw_id.isdigit():
+            index = int(raw_id)
+        else:
             continue
         if index < 0 or index >= len(chosen) or index in used_ids:
             continue
@@ -433,16 +496,29 @@ def script_from_llm(parsed: dict, day_label: str, chosen: list[dict], model: str
         if not lead:
             continue
         used_ids.add(index)
+        indices.append(index)
         items.append((chosen[index], lead))
         if len(items) >= MAX_ITEMS:
             break
     if not items:
+        return None
+    if len(items) < min(len(chosen), 6):
+        return None
+    if indices != sorted(indices):
+        return None
+    chosen_years = {post["date"].year for post in chosen}
+    item_years = {post["date"].year for post, _ in items}
+    if len(chosen_years) > 1 and len(item_years) < 2:
         return None
     intro = clean_spoken(parsed.get("intro"))
     outro = clean_spoken(parsed.get("outro"))
     summary = clean_spoken(parsed.get("summary"))
     title = clean_spoken(parsed.get("title"))
     if not intro or not outro:
+        return None
+    spoken = " ".join([intro, *(lead for _, lead in items), outro])
+    word_count = len(re.findall(r"\b\w[\w'-]*\b", spoken))
+    if word_count < 180 or word_count > 520:
         return None
     if not title:
         title = "On this day"
@@ -476,16 +552,20 @@ def build_script(day_label: str, chosen: list[dict], model: str, no_llm: bool) -
                 "at least two years when the candidates do. Name the year in each item's lead and group "
                 "same-year posts naturally. For notes, name the source and quote the strongest line. "
                 "The intro must start with a concrete detail from one post, not 'Here is what you published'. "
-                "The outro must not invite the listener back. Keep the whole spoken script between 230 and 480 words."
+                "The outro must not invite the listener back. Keep the whole spoken script between 220 and 430 words."
             ),
             "candidates": [candidate_payload(i, post) for i, post in enumerate(chosen)],
         }
-        parsed = call_anthropic(payload, model)
-        if parsed is not None:
+        for attempt in range(2):
+            parsed = call_anthropic(payload, model)
+            if parsed is None:
+                break
             script = script_from_llm(parsed, day_label, chosen, model)
             if script is not None:
                 return script
-            log("Anthropic JSON did not fit the script shape; using the fallback script")
+            if attempt == 0:
+                log("Anthropic JSON did not fit the script constraints; retrying")
+        log("Anthropic JSON did not fit the script shape; using the fallback script")
     return fallback_script(day_label, chosen)
 
 
@@ -522,13 +602,25 @@ def synthesize(text: str, output: Path, voice: str) -> None:
     for attempt in range(3):
         if attempt:
             time.sleep(2.5 + attempt * 2)
+        attempt_path = output.with_name(f"{output.stem}.try{attempt}{output.suffix}")
+        if attempt_path.exists():
+            attempt_path.unlink()
+        valid = False
         try:
-            asyncio.run(_edge_save(text, output, voice))
-        except Exception as error:  # edge-tts raises several unrelated types
+            asyncio.run(_edge_save(text, attempt_path, voice))
+            valid = (
+                attempt_path.exists()
+                and attempt_path.stat().st_size > 0
+                and probe_duration(attempt_path) > 0
+            )
+        except Exception as error:  # edge-tts and ffprobe raise several unrelated types
             log(f"edge-tts failed for {voice} (attempt {attempt + 1}): {type(error).__name__}")
-        if output.exists() and output.stat().st_size > 0:
+        if valid:
+            attempt_path.replace(output)
             time.sleep(1)
             return
+        if attempt_path.exists():
+            attempt_path.unlink()
     raise VoiceUnavailable(f"edge-tts produced no audio for {output.name} with {voice}")
 
 
@@ -563,70 +655,73 @@ def _render_with_voice(
     segments: list[tuple[str, str]], voice: str
 ) -> tuple[Path, list[dict], float]:
     tmp = Path(tempfile.mkdtemp(prefix="otd-"))
-    encoded_files = []
-    for index, (_, text) in enumerate(segments):
-        raw = tmp / f"raw-{index:02d}.mp3"
-        encoded = tmp / f"seg-{index:02d}.mp3"
-        try:
+    try:
+        encoded_files = []
+        for index, (_, text) in enumerate(segments):
+            raw = tmp / f"raw-{index:02d}.mp3"
+            encoded = tmp / f"seg-{index:02d}.mp3"
             synthesize(text, raw, voice)
-        except VoiceUnavailable:
-            shutil.rmtree(tmp, ignore_errors=True)
-            raise
-        pad = 0.10 if index == len(segments) - 1 else 0.35
+            pad = 0.10 if index == len(segments) - 1 else 0.35
+            run_ffmpeg(
+                [
+                    "-i",
+                    str(raw),
+                    "-af",
+                    f"apad=pad_dur={pad},aresample=24000",
+                    "-ac",
+                    "1",
+                    "-c:a",
+                    "libmp3lame",
+                    "-b:a",
+                    "48k",
+                    str(encoded),
+                ]
+            )
+            encoded_files.append(encoded)
+
+        concat_list = tmp / "list.txt"
+        concat_list.write_text(
+            "".join(f"file '{path.as_posix()}'\n" for path in encoded_files), encoding="utf-8"
+        )
+        joined = tmp / "joined.mp3"
+        run_ffmpeg(["-f", "concat", "-safe", "0", "-i", str(concat_list), "-c", "copy", str(joined)])
+        final = tmp / "final.mp3"
         run_ffmpeg(
             [
                 "-i",
-                str(raw),
+                str(joined),
                 "-af",
-                f"apad=pad_dur={pad},aresample=24000",
+                "loudnorm=I=-16:TP=-1.5:LRA=11",
+                "-ar",
+                "24000",
                 "-ac",
                 "1",
                 "-c:a",
                 "libmp3lame",
                 "-b:a",
                 "48k",
-                str(encoded),
+                str(final),
             ]
         )
-        encoded_files.append(encoded)
-
-    concat_list = tmp / "list.txt"
-    concat_list.write_text(
-        "".join(f"file '{path.as_posix()}'\n" for path in encoded_files), encoding="utf-8"
-    )
-    joined = tmp / "joined.mp3"
-    run_ffmpeg(["-f", "concat", "-safe", "0", "-i", str(concat_list), "-c", "copy", str(joined)])
-    final = tmp / "final.mp3"
-    run_ffmpeg(
-        [
-            "-i",
-            str(joined),
-            "-af",
-            "loudnorm=I=-16:TP=-1.5:LRA=11",
-            "-ar",
-            "24000",
-            "-ac",
-            "1",
-            "-c:a",
-            "libmp3lame",
-            "-b:a",
-            "48k",
-            str(final),
-        ]
-    )
-    durations = [probe_duration(path) for path in encoded_files]
-    total = probe_duration(final)
-    chapters = []
-    cumulative = 0.0
-    for index, (title, _) in enumerate(segments):
-        if index == 0:
-            start = 0.0
-        else:
-            # Land inside the padding just before the next segment's speech.
-            start = max(0.0, cumulative - 0.2)
-        chapters.append({"start": round(min(start, max(total - 0.5, 0.0)), 2), "title": title})
-        cumulative += durations[index]
-    return final, chapters, total
+        durations = [probe_duration(path) for path in encoded_files]
+        total = probe_duration(final)
+        chapters = []
+        cumulative = 0.0
+        for index, (title, _) in enumerate(segments):
+            if index == 0:
+                start = 0.0
+            else:
+                # Land inside the padding just before the next segment's speech.
+                start = max(0.0, cumulative - 0.2)
+            chapters.append({"start": round(min(start, max(total - 0.5, 0.0)), 2), "title": title})
+            cumulative += durations[index]
+        return final, chapters, total
+    except VoiceUnavailable:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    except Exception as error:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise VoiceUnavailable(f"voice {voice} failed: {error}") from error
 
 
 def render_episode_audio(
@@ -689,12 +784,16 @@ def write_episode_page(record: dict, root: Path) -> None:
         )
         for chapter in chapters
     )
+    # head.html prints page.title and page.description without an escape filter,
+    # so the stored values carry their HTML entities already.
+    front_title = html.escape(record["title"], quote=True)
+    front_description = html.escape(record["summary"], quote=True)
     front_matter = "\n".join(
         [
             "---",
             "layout: OnThisDayEpisode",
-            f"title: {json.dumps(record['title'], ensure_ascii=False)}",
-            f"description: {json.dumps(record['summary'], ensure_ascii=False)}",
+            f"title: {json.dumps(front_title, ensure_ascii=False)}",
+            f"description: {json.dumps(front_description, ensure_ascii=False)}",
             f"permalink: {json.dumps(record['page'])}",
             "searchable: false",
             "sitemap: false",
@@ -807,9 +906,11 @@ def load_episodes(root: Path) -> list[dict]:
         return []
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return []
-    return data if isinstance(data, list) else []
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{DATA_FILE} is not valid JSON; refusing to rewrite the archive") from error
+    if not isinstance(data, list):
+        raise ValueError(f"{DATA_FILE} must contain a JSON list; refusing to rewrite the archive")
+    return data
 
 
 def prune_episodes(episodes: list[dict], root: Path) -> list[dict]:
@@ -819,13 +920,16 @@ def prune_episodes(episodes: list[dict], root: Path) -> list[dict]:
         directory = root / folder
         if not directory.exists():
             continue
-        for path in directory.glob(f"*{suffix}"):
-            if path.stem not in keep_dates:
+        pattern = re.compile(rf"\d{{4}}-\d{{2}}-\d{{2}}{re.escape(suffix)}")
+        for path in directory.iterdir():
+            if not path.is_file() or not pattern.fullmatch(path.name):
+                continue
+            if path.name[:10] not in keep_dates:
                 path.unlink()
     return episodes
 
 
-def write_outputs(root: Path, episodes: list[dict], new_record: dict | None = None) -> None:
+def write_outputs(root: Path, episodes: list[dict]) -> None:
     episodes = prune_episodes(episodes, root)
     data_path = root / DATA_FILE
     data_path.parent.mkdir(parents=True, exist_ok=True)
@@ -843,7 +947,7 @@ def episode_exists(record: dict, root: Path) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--date", default="", help="Episode date YYYY-MM-DD (default: today in America/Chicago)")
+    parser.add_argument("--date", default="", help="Episode date YYYY-MM-DD (default: today in UTC)")
     parser.add_argument("--model", default=os.environ.get("ON_THIS_DAY_MODEL", DEFAULT_MODEL))
     parser.add_argument("--force", action="store_true", help="Regenerate an existing episode")
     parser.add_argument("--no-llm", action="store_true", help="Skip Anthropic and use the fallback script")
@@ -851,15 +955,18 @@ def main() -> int:
     parser.add_argument("--show-candidates", action="store_true", help="Print selected candidates and exit")
     args = parser.parse_args()
 
+    today_utc = dt.datetime.now(dt.timezone.utc).date()
     if args.date:
         try:
             day = dt.date.fromisoformat(args.date)
         except ValueError:
             parser.error("--date must be YYYY-MM-DD")
     else:
-        day = dt.datetime.now(TIMEZONE).date()
+        day = today_utc
+    if day > today_utc:
+        parser.error("--date cannot be in the future (UTC)")
     date_key = day.isoformat()
-    day_label = day.strftime("%B %-d")
+    day_label = f"{day.strftime('%B')} {day.day}"
 
     candidates = collect_candidates(day, ROOT)
     if not candidates:
@@ -937,7 +1044,7 @@ def main() -> int:
     write_episode_page(record, ROOT)
     episodes = [item for item in load_episodes(ROOT) if item.get("date") != date_key]
     episodes.append(record)
-    write_outputs(ROOT, episodes, record)
+    write_outputs(ROOT, episodes)
     log(
         f"Generated {record['title']} ({mmss(duration)}, {audio_bytes} bytes, {voice}) "
         f"from {len(script['items'])} posts"
