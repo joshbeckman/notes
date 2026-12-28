@@ -23,6 +23,7 @@ import datetime as dt
 import email.utils
 import html
 import json
+import math
 import os
 import re
 import shutil
@@ -920,6 +921,15 @@ def load_episodes(root: Path) -> list[dict]:
     return data
 
 
+def parse_date_string(value: object) -> dt.date:
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        raise ValueError("date must be YYYY-MM-DD")
+    parsed = dt.date.fromisoformat(value)
+    if parsed.isoformat() != value:
+        raise ValueError("date must use four-digit year, two-digit month and day")
+    return parsed
+
+
 def validate_episode(record: object) -> dict:
     if not isinstance(record, dict):
         raise ValueError("episode record must be a JSON object")
@@ -927,7 +937,7 @@ def validate_episode(record: object) -> dict:
     if not isinstance(date_value, str):
         raise ValueError("episode date must be a string")
     try:
-        dt.date.fromisoformat(date_value)
+        parse_date_string(date_value)
     except ValueError as error:
         raise ValueError(f"episode {date_value!r}: invalid date") from error
     for field in ("title", "summary", "audio", "page", "pub_date", "content_html"):
@@ -945,9 +955,10 @@ def validate_episode(record: object) -> dict:
     if (
         not isinstance(duration, (int, float))
         or isinstance(duration, bool)
+        or not math.isfinite(float(duration))
         or duration <= 0
     ):
-        raise ValueError(f"episode {date_value}: duration must be a positive number")
+        raise ValueError(f"episode {date_value}: duration must be a positive finite number")
     try:
         iso_to_rfc2822(record["pub_date"])
     except (TypeError, ValueError) as error:
@@ -964,6 +975,7 @@ def validate_episode(record: object) -> dict:
         if (
             not isinstance(start, (int, float))
             or isinstance(start, bool)
+            or not math.isfinite(float(start))
             or start < 0
             or start < last_start
             or start > duration
@@ -1007,7 +1019,7 @@ def prune_episode_files(keep_dates: set[str], root: Path) -> None:
                 path.unlink()
 
 
-def write_outputs(root: Path, episodes: list[dict]) -> None:
+def validate_archive(episodes: list[dict]) -> None:
     for index, record in enumerate(episodes):
         try:
             validate_episode(record)
@@ -1016,6 +1028,10 @@ def write_outputs(root: Path, episodes: list[dict]) -> None:
     dates = [record["date"] for record in episodes]
     if len(dates) != len(set(dates)):
         raise ValueError(f"{DATA_FILE} contains duplicate episode dates")
+
+
+def write_outputs(root: Path, episodes: list[dict]) -> None:
+    validate_archive(episodes)
     episodes = sorted(episodes, key=lambda item: item["date"], reverse=True)[:KEEP_EPISODES]
     feed_xml = build_feed(episodes)
     try:
@@ -1029,10 +1045,15 @@ def write_outputs(root: Path, episodes: list[dict]) -> None:
     feed_path.parent.mkdir(parents=True, exist_ok=True)
     data_tmp = data_path.with_name(data_path.name + ".tmp")
     feed_tmp = feed_path.with_name(feed_path.name + ".tmp")
-    data_tmp.write_text(data_text, encoding="utf-8")
-    feed_tmp.write_text(feed_xml, encoding="utf-8")
-    os.replace(data_tmp, data_path)
-    os.replace(feed_tmp, feed_path)
+    try:
+        data_tmp.write_text(data_text, encoding="utf-8")
+        feed_tmp.write_text(feed_xml, encoding="utf-8")
+        os.replace(data_tmp, data_path)
+        os.replace(feed_tmp, feed_path)
+    finally:
+        for tmp_path in (data_tmp, feed_tmp):
+            if tmp_path.exists():
+                tmp_path.unlink()
     prune_episode_files({record["date"] for record in episodes}, root)
 
 
@@ -1055,7 +1076,7 @@ def main() -> int:
     today_utc = dt.datetime.now(dt.timezone.utc).date()
     if args.date:
         try:
-            day = dt.date.fromisoformat(args.date)
+            day = parse_date_string(args.date)
         except ValueError:
             parser.error("--date must be YYYY-MM-DD")
     else:
@@ -1089,7 +1110,9 @@ def main() -> int:
         )
         return 0
 
-    existing = {item["date"]: item for item in load_episodes(ROOT)}
+    existing_episodes = load_episodes(ROOT)
+    validate_archive(existing_episodes)
+    existing = {record["date"]: record for record in existing_episodes}
     if date_key in existing and not args.force and episode_exists(existing[date_key], ROOT):
         log(f"Episode for {date_key} already exists. Use --force to regenerate.")
         return 0
