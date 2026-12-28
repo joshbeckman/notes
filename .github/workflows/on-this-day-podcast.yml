@@ -1,0 +1,133 @@
+# Builds the daily On This Day podcast episode, commits it, and asks the
+# normal Jekyll workflow to publish the site. The feed is unlisted:
+# /feed/on-this-day.rss is not linked from the site.
+name: On This Day podcast
+
+on:
+  # 09:17 UTC is 03:17 or 04:17 in America/Chicago, and the UTC date is the
+  # same as the local date then, matching the site's UTC On This Day page.
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Episode date (YYYY-MM-DD, UTC); defaults to today in UTC'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# Only one generator run at a time; a scheduled run should not cancel a commit mid-flight.
+concurrency:
+  group: "on-this-day-podcast"
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      ready: ${{ steps.episode.outputs.ready }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve episode date
+        id: date
+        env:
+          DATE_INPUT: ${{ github.event.inputs.date }}
+        run: |
+          if [ -n "$DATE_INPUT" ]; then
+            if [[ ! "$DATE_INPUT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+              echo "date input must be YYYY-MM-DD" >&2
+              exit 1
+            fi
+            date_value="$DATE_INPUT"
+          else
+            date_value=$(date -u +%F)
+          fi
+          echo "value=$date_value" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Install ffmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install edge-tts pyyaml Pillow
+
+      - name: Generate episode
+        id: episode
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EPISODE_DATE: ${{ steps.date.outputs.value }}
+        run: |
+          python3 utilities/on_this_day_podcast --date "$EPISODE_DATE"
+          python3 - "$EPISODE_DATE" >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          date = sys.argv[1]
+          root = Path(".")
+          data_path = root / "_data/on_this_day_episodes.json"
+          records = json.loads(data_path.read_text(encoding="utf-8")) if data_path.exists() else []
+          record = next((item for item in records if item.get("date") == date), None)
+          ready = bool(
+              record
+              and isinstance(record.get("image"), str)
+              and (root / record["audio"].lstrip("/")).exists()
+              and (root / record["image"].lstrip("/")).exists()
+              and (root / f"on-this-day-episodes/{date}.html").exists()
+          )
+          print(f"ready={'true' if ready else 'false'}")
+          PY
+
+      - name: Determine if changes were made
+        id: changes
+        run: echo "value=$(git status --porcelain | wc -l)" >> "$GITHUB_OUTPUT"
+
+      - name: Commit changes
+        if: steps.changes.outputs.value != '0'
+        env:
+          EPISODE_DATE: ${{ steps.date.outputs.value }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/audio/on-this-day assets/images/on-this-day on-this-day-episodes _data/on_this_day_episodes.json feed/on-this-day.rss
+          git commit -m "new(usr): On This Day podcast for $EPISODE_DATE"
+
+      - name: Push changes
+        if: steps.changes.outputs.value != '0'
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          for attempt in 1 2 3; do
+            git fetch origin "$BRANCH"
+            git rebase "origin/$BRANCH"
+            if git push origin "HEAD:$BRANCH"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "failed to push after 3 attempts" >&2
+          exit 1
+
+      - name: Publish the site through the Jekyll workflow
+        if: steps.episode.outputs.ready == 'true' && github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run jekyll.yml --ref "$GITHUB_REF_NAME"
