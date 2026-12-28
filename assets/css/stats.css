@@ -67,7 +67,9 @@
 @media (min-width: 700px) { .stats-breakdown-grid { grid-template-columns: repeat(2, 1fr); } }
 .stats-breakdown h3 { margin-bottom: 0.6rem; }
 .stats-bars { list-style: none; margin: 0; padding: 0; }
-.text .stats-bars li { background: linear-gradient(to right, var(--gc-viz-soft) var(--width), transparent var(--width)); display: flex; font-size: 13px; gap: 1rem; justify-content: space-between; line-height: 1.5; margin: 0; padding: 0.25rem 0.4rem; }
+.text .stats-bars { background: var(--c-bg); border: 1px solid var(--c-text-alt); }
+.text .stats-bars li { background: linear-gradient(to right, var(--gc-viz-soft) var(--width), transparent var(--width)); display: flex; font-size: 13px; gap: 1rem; justify-content: space-between; line-height: 1.5; margin: 0; padding: 0.45rem 0.5rem; }
+.text .stats-bars li + li { border-top: 1px solid var(--c-text-alt); }
 .text .stats-bars li::before { content: none !important; display: none; }
 .stats-bar-value { color: var(--c-text-alt); white-space: nowrap; }
 .stats-bar-value small { font-size: 11px; }
