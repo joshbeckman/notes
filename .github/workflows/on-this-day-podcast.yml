@@ -6,9 +6,6 @@ on:
   # 09:17 UTC is 03:17 or 04:17 in America/Chicago, before the morning starts.
   schedule:
     - cron: '17 9 * * *'
-  push:
-    branches:
-      - 'pana/01MAWRMZ3XP647Y2AA4TGVDMM2/notes'
   workflow_dispatch:
     inputs:
       date:
