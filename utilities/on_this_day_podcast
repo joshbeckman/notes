@@ -74,6 +74,12 @@ def log(message: str) -> None:
     print(message, file=sys.stderr)
 
 
+def warn(message: str) -> None:
+    log(message)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print(f"::warning::{message}", file=sys.stdout)
+
+
 def strip_emoji(text: str) -> str:
     return EMOJI_RE.sub("", text)
 
@@ -82,6 +88,7 @@ def clean_spoken(text: object) -> str:
     if not isinstance(text, str):
         return ""
     text = XML_INVALID_RE.sub("", text.strip())
+    text = re.sub(r"\\(?=[\\`*_{}\[\]()#+\-.!])", "", text)
     text = re.sub(r"<[^>]+>", "", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     text = re.sub(r"https?://\S+", "", text)
@@ -93,6 +100,7 @@ def clean_spoken(text: object) -> str:
 
 def clean_markdown(raw: str) -> str:
     raw = raw.split('<div class="quoteback-footer"', 1)[0]
+    raw = re.sub(r"\\(?=[\\`*_{}\[\]()#+\-.!])", "", raw)
     raw = re.sub(r"```.*?```", " ", raw, flags=re.S)
     raw = re.sub(r"<[^>]+>", " ", raw)
     raw = html.unescape(raw)
@@ -378,7 +386,7 @@ def candidate_payload(index: int, post: dict) -> dict:
 def call_anthropic(payload: dict, model: str) -> dict | None:
     api_key = os.environ.get("ANTHROPIC_API_KEY")
     if not api_key:
-        log("ANTHROPIC_API_KEY is not set; using the fallback script")
+        warn("ANTHROPIC_API_KEY is not set; using the fallback script")
         return None
     request_body = {
         "model": model,
@@ -526,7 +534,8 @@ def script_from_llm(parsed: dict, day_label: str, chosen: list[dict], model: str
         return None
     spoken = " ".join([intro, *(lead for _, lead in items), outro])
     word_count = len(re.findall(r"\b\w[\w'-]*\b", spoken))
-    if word_count < 180 or word_count > 520:
+    min_words = 90 if len(chosen) <= 3 else 180
+    if word_count < min_words or word_count > 520:
         return None
     if not title:
         title = "On this day"
@@ -573,7 +582,7 @@ def build_script(day_label: str, chosen: list[dict], model: str, no_llm: bool) -
                 return script
             if attempt == 0:
                 log("Anthropic JSON did not fit the script constraints; retrying")
-        log("Anthropic JSON did not fit the script shape; using the fallback script")
+        warn(f"Anthropic script unavailable for {day_label}; using the fallback script")
     return fallback_script(day_label, chosen)
 
 
@@ -741,7 +750,7 @@ def render_episode_audio(
             final, chapters, total = _render_with_voice(segments, voice)
         except VoiceUnavailable as error:
             last_error = error
-            log(f"Voice {voice} is unavailable; trying the next voice")
+            warn(f"Voice {voice} is unavailable; trying the next voice")
             continue
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(final, destination)
