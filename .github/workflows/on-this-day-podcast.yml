@@ -43,7 +43,7 @@ jobs:
           DATE_INPUT: ${{ github.event.inputs.date }}
         run: |
           if [ -n "$DATE_INPUT" ]; then
-            if ! printf '%s' "$DATE_INPUT" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
+            if [[ ! "$DATE_INPUT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
               echo "date input must be YYYY-MM-DD" >&2
               exit 1
             fi

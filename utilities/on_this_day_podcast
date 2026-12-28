@@ -33,6 +33,7 @@ import time
 import unicodedata
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import yaml
@@ -54,6 +55,7 @@ POST_ROOTS = ("blog", "notes", "replies", "exercise", "proverbs", "talks")
 FM_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", re.S)
 DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
 DATE_FILENAME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-")
+XML_INVALID_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 EMOJI_RE = re.compile(
     "[" "\U0001f000-\U0001faff" "\U00002600-\U000027bf" "\U0000fe0f" "\U0000200d" "]+"
 )
@@ -78,7 +80,7 @@ def strip_emoji(text: str) -> str:
 def clean_spoken(text: object) -> str:
     if not isinstance(text, str):
         return ""
-    text = text.strip()
+    text = XML_INVALID_RE.sub("", text.strip())
     text = re.sub(r"<[^>]+>", "", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     text = re.sub(r"https?://\S+", "", text)
@@ -486,7 +488,12 @@ def script_from_llm(parsed: dict, day_label: str, chosen: list[dict], model: str
             continue
         if isinstance(raw_id, int):
             index = raw_id
-        elif isinstance(raw_id, str) and raw_id.isdigit():
+        elif (
+            isinstance(raw_id, str)
+            and raw_id.isascii()
+            and raw_id.isdigit()
+            and len(raw_id) <= 6
+        ):
             index = int(raw_id)
         else:
             continue
@@ -743,11 +750,11 @@ def render_episode_audio(
 
 
 def esc(value: object) -> str:
-    return html.escape(str(value), quote=True)
+    return html.escape(XML_INVALID_RE.sub("", str(value)), quote=True)
 
 
 def text_esc(value: object) -> str:
-    escaped = html.escape(str(value), quote=False)
+    escaped = html.escape(XML_INVALID_RE.sub("", str(value)), quote=False)
     # Keep Liquid from reading braces in a transcript. The output is HTML, so
     # the entity still displays as the original character.
     return escaped.replace("{", "&#123;").replace("}", "&#125;")
@@ -786,8 +793,8 @@ def write_episode_page(record: dict, root: Path) -> None:
     )
     # head.html prints page.title and page.description without an escape filter,
     # so the stored values carry their HTML entities already.
-    front_title = html.escape(record["title"], quote=True)
-    front_description = html.escape(record["summary"], quote=True)
+    front_title = html.escape(XML_INVALID_RE.sub("", record["title"]), quote=True)
+    front_description = html.escape(XML_INVALID_RE.sub("", record["summary"]), quote=True)
     front_matter = "\n".join(
         [
             "---",
@@ -876,7 +883,7 @@ def build_feed(episodes: list[dict]) -> str:
     ]
     for episode in episodes:
         link = SITE_URL + episode["page"]
-        content = episode["content_html"].replace("]]>", "]]]]><![CDATA[>")
+        content = XML_INVALID_RE.sub("", episode["content_html"]).replace("]]>", "]]]]><![CDATA[>")
         lines.extend(
             [
                 "    <item>",
@@ -913,9 +920,81 @@ def load_episodes(root: Path) -> list[dict]:
     return data
 
 
-def prune_episodes(episodes: list[dict], root: Path) -> list[dict]:
-    episodes = sorted(episodes, key=lambda item: item["date"], reverse=True)[:KEEP_EPISODES]
-    keep_dates = {item["date"] for item in episodes}
+def validate_episode(record: object) -> dict:
+    if not isinstance(record, dict):
+        raise ValueError("episode record must be a JSON object")
+    date_value = record.get("date")
+    if not isinstance(date_value, str):
+        raise ValueError("episode date must be a string")
+    try:
+        dt.date.fromisoformat(date_value)
+    except ValueError as error:
+        raise ValueError(f"episode {date_value!r}: invalid date") from error
+    for field in ("title", "summary", "audio", "page", "pub_date", "content_html"):
+        value = record.get(field)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"episode {date_value}: {field} must be a non-empty string")
+    if record["audio"] != f"/assets/audio/on-this-day/{date_value}.mp3":
+        raise ValueError(f"episode {date_value}: audio path does not match the date")
+    if record["page"] != f"/on-this-day/{date_value}/":
+        raise ValueError(f"episode {date_value}: page path does not match the date")
+    audio_bytes = record.get("audio_bytes")
+    if not isinstance(audio_bytes, int) or isinstance(audio_bytes, bool) or audio_bytes <= 0:
+        raise ValueError(f"episode {date_value}: audio_bytes must be a positive integer")
+    duration = record.get("duration")
+    if (
+        not isinstance(duration, (int, float))
+        or isinstance(duration, bool)
+        or duration <= 0
+    ):
+        raise ValueError(f"episode {date_value}: duration must be a positive number")
+    try:
+        iso_to_rfc2822(record["pub_date"])
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"episode {date_value}: invalid pub_date") from error
+    chapters = record.get("chapters")
+    if not isinstance(chapters, list) or not chapters:
+        raise ValueError(f"episode {date_value}: chapters must be a non-empty list")
+    last_start = -1.0
+    for chapter in chapters:
+        if not isinstance(chapter, dict):
+            raise ValueError(f"episode {date_value}: each chapter must be an object")
+        start = chapter.get("start")
+        title = chapter.get("title")
+        if (
+            not isinstance(start, (int, float))
+            or isinstance(start, bool)
+            or start < 0
+            or start < last_start
+            or start > duration
+            or not isinstance(title, str)
+            or not title.strip()
+        ):
+            raise ValueError(f"episode {date_value}: invalid chapter")
+        last_start = float(start)
+    sources = record.get("sources")
+    if not isinstance(sources, list) or not sources:
+        raise ValueError(f"episode {date_value}: sources must be a non-empty list")
+    for source in sources:
+        if not isinstance(source, dict):
+            raise ValueError(f"episode {date_value}: each source must be an object")
+        if (
+            not isinstance(source.get("title"), str)
+            or not isinstance(source.get("url"), str)
+            or not source["url"].startswith("https://")
+        ):
+            raise ValueError(f"episode {date_value}: invalid source")
+        year = source.get("year")
+        if not isinstance(year, int) or isinstance(year, bool):
+            raise ValueError(f"episode {date_value}: invalid source year")
+    for field in ("model", "voice"):
+        value = record.get(field)
+        if value is not None and not isinstance(value, str):
+            raise ValueError(f"episode {date_value}: {field} must be a string or null")
+    return record
+
+
+def prune_episode_files(keep_dates: set[str], root: Path) -> None:
     for folder, suffix in ((AUDIO_DIR, ".mp3"), (PAGE_DIR, ".html")):
         directory = root / folder
         if not directory.exists():
@@ -926,17 +1005,35 @@ def prune_episodes(episodes: list[dict], root: Path) -> list[dict]:
                 continue
             if path.name[:10] not in keep_dates:
                 path.unlink()
-    return episodes
 
 
 def write_outputs(root: Path, episodes: list[dict]) -> None:
-    episodes = prune_episodes(episodes, root)
+    for index, record in enumerate(episodes):
+        try:
+            validate_episode(record)
+        except ValueError as error:
+            raise ValueError(f"{DATA_FILE}[{index}]: {error}") from error
+    dates = [record["date"] for record in episodes]
+    if len(dates) != len(set(dates)):
+        raise ValueError(f"{DATA_FILE} contains duplicate episode dates")
+    episodes = sorted(episodes, key=lambda item: item["date"], reverse=True)[:KEEP_EPISODES]
+    feed_xml = build_feed(episodes)
+    try:
+        ET.fromstring(feed_xml)
+    except ET.ParseError as error:
+        raise ValueError(f"rendered {FEED_FILE} is not valid XML; refusing to rewrite outputs") from error
+    data_text = json.dumps(episodes, ensure_ascii=False, indent=2) + "\n"
     data_path = root / DATA_FILE
-    data_path.parent.mkdir(parents=True, exist_ok=True)
-    data_path.write_text(json.dumps(episodes, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     feed_path = root / FEED_FILE
+    data_path.parent.mkdir(parents=True, exist_ok=True)
     feed_path.parent.mkdir(parents=True, exist_ok=True)
-    feed_path.write_text(build_feed(episodes), encoding="utf-8")
+    data_tmp = data_path.with_name(data_path.name + ".tmp")
+    feed_tmp = feed_path.with_name(feed_path.name + ".tmp")
+    data_tmp.write_text(data_text, encoding="utf-8")
+    feed_tmp.write_text(feed_xml, encoding="utf-8")
+    os.replace(data_tmp, data_path)
+    os.replace(feed_tmp, feed_path)
+    prune_episode_files({record["date"] for record in episodes}, root)
 
 
 def episode_exists(record: dict, root: Path) -> bool:
