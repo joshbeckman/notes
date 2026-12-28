@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+{%- include head.html -%}
+<body>
+  <div class="container">
+      <header class="header">
+          <div class="titles">
+              {%- include Masthead.html -%}
+              <p class="site-subtitle">{{ site.description }}</p>
+          </div>
+      </header>
+      <main class="content {% for category in page.categories %}{{category }} {% endfor %}">
+          <article class="text">
+              <h1 class="p-name title">{{page.title}}</h1>
+              {%- include Content.html -%}
+          </article>
+      </main>
+  {%- include Footer.html -%}
+  </div>
+</body>
+</html>

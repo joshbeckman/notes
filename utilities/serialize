@@ -48,6 +48,7 @@ module SerialNumbers
         next if page.url.include?('.xml')
         next if page.url == '/404.html'
         next if page.data['layout'].nil?
+        next if page.data['on_this_day_episode']
 
         date = if page.data['date']
                  Date.parse(page.data['date'].to_s)

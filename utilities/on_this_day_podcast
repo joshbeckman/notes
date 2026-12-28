@@ -1,0 +1,949 @@
+#!/usr/bin/env python3
+"""Generate one On This Day podcast episode, its page, and the podcast feed.
+
+Reads posts published on this month/day in earlier years, asks Claude for a short
+connective script spoken in Josh's own voice, synthesizes the narration with
+edge-tts, and writes:
+
+  assets/audio/on-this-day/YYYY-MM-DD.mp3
+  on-this-day-episodes/YYYY-MM-DD.html
+  _data/on_this_day_episodes.json
+  feed/on-this-day.rss
+
+The daily GitHub Actions workflow commits the result. Keep the feed and episode
+pages unlisted: they are public files on GitHub Pages, so this is obscurity, not
+access control.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import datetime as dt
+import email.utils
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE_URL = "https://www.joshbeckman.org"
+VOICE_CANDIDATES = ("en-US-AndrewNeural", "en-US-BrianNeural", "en-US-GuyNeural")
+DEFAULT_MODEL = "claude-haiku-5-5"
+TIMEZONE = ZoneInfo("America/Chicago")
+
+DATA_FILE = Path("_data/on_this_day_episodes.json")
+FEED_FILE = Path("feed/on-this-day.rss")
+AUDIO_DIR = Path("assets/audio/on-this-day")
+PAGE_DIR = Path("on-this-day-episodes")
+
+KEEP_EPISODES = 60
+MAX_ITEMS = 8
+POST_ROOTS = ("blog", "notes", "replies", "exercise", "proverbs", "talks")
+
+FM_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", re.S)
+DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+EMOJI_RE = re.compile(
+    "[" "\U0001f000-\U0001faff" "\U00002600-\U000027bf" "\U0000fe0f" "\U0000200d" "]+"
+)
+
+SYSTEM_PROMPT = """You write the spoken script for "On This Day", a short daily personal podcast for Josh. Each episode revisits what Josh published on joshbeckman.org on this calendar date in earlier years.
+
+Write in second person to Josh ("you"), in a warm, plain, literal voice. Short sentences, one idea each. No em dashes; use hyphens or semicolons. No greetings, no sign-offs, no filler such as "Let's dive in". Do not invent facts, names, numbers, images, or quotes that are not in the supplied posts. Every concrete detail must come from the supplied text. Prefer Josh's own phrases and quote the strongest lines exactly, in straight double quotation marks; never swap a word inside a quote for a synonym. Keep every item's details inside that item's own post; do not borrow a detail from another post in the list. Do not read URLs, markdown, or emoji. Do not mention that a machine wrote the script, and do not call a single date "this week".
+
+Open with something concrete from the day: a line, an image, or a fact. Do not open with "Here is what you published" or a list of what the episode covers. Close on an image or a plain observation; do not invite the listener back tomorrow. Do not say "you wrote about" in every item; vary the verbs. Never use curly quotes; use straight ASCII quotes.
+
+Return only JSON in the requested shape, with no code fence and no prose around it."""
+
+
+def log(message: str) -> None:
+    print(message, file=sys.stderr)
+
+
+def strip_emoji(text: str) -> str:
+    return EMOJI_RE.sub("", text)
+
+
+def clean_spoken(text: object) -> str:
+    text = str(text or "").strip()
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = re.sub(r"https?://\S+", "", text)
+    text = re.sub(r"[*_`]+", "", text)
+    text = text.replace("\u2014", " - ").replace("\u2013", " - ")
+    text = strip_emoji(text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def clean_markdown(raw: str) -> str:
+    raw = raw.split('<div class="quoteback-footer"', 1)[0]
+    raw = re.sub(r"```.*?```", " ", raw, flags=re.S)
+    raw = re.sub(r"<[^>]+>", " ", raw)
+    raw = html.unescape(raw)
+    raw = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", raw)
+    raw = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", raw)
+    raw = re.sub(r"(?m)^\s{0,3}>\s?", "", raw)
+    raw = re.sub(r"(?m)^#{1,6}\s*", "", raw)
+    raw = re.sub(r"(?m)^\s*[-*+]\s+", "", raw)
+    raw = re.sub(r"\[[^\]]+\]\([^)]+\)", "", raw)
+    raw = re.sub(r"https?://\S+", "", raw)
+    raw = re.sub(r"[*_`]+", "", raw)
+    raw = strip_emoji(raw)
+    blocks = []
+    for block in re.split(r"\n\s*\n", raw):
+        block = re.sub(r"\s+", " ", block).strip()
+        if block:
+            blocks.append(block)
+    return "\n\n".join(blocks)
+
+
+def parse_post_date(value: object, filename: str) -> dt.date | None:
+    if isinstance(value, dt.datetime):
+        return value.date()
+    if isinstance(value, dt.date):
+        return value
+    if isinstance(value, str):
+        match = DATE_RE.search(value)
+        if match:
+            return dt.date(*(int(part) for part in match.groups()))
+    match = DATE_RE.search(filename)
+    if match:
+        return dt.date(*(int(part) for part in match.groups()))
+    return None
+
+
+def read_post(path: Path, root: Path) -> dict | None:
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return None
+    match = FM_RE.match(text)
+    if not match:
+        return None
+    try:
+        fm = yaml.safe_load(match.group(1)) or {}
+    except yaml.YAMLError:
+        return None
+    if not isinstance(fm, dict):
+        return None
+    post_date = parse_post_date(fm.get("date"), path.name)
+    if post_date is None:
+        return None
+
+    try:
+        rel_parts = path.relative_to(root).parts
+        posts_index = rel_parts.index("_posts")
+    except ValueError:
+        return None
+    dirs = list(rel_parts[:posts_index])
+    filename = rel_parts[-1]
+    slug = str(fm.get("slug") or re.sub(r"^\d{4}-\d{2}-\d{2}-", "", filename)[:-3])
+    categories = list(dirs)
+    fm_categories = fm.get("category") or fm.get("categories") or []
+    if isinstance(fm_categories, str):
+        fm_categories = [fm_categories]
+    for category in fm_categories:
+        category = str(category).strip("/")
+        if category and category not in categories:
+            categories.append(category)
+    url = "/" + "/".join([*(str(c).strip("/") for c in categories), slug])
+
+    kind = "/".join(dirs) or "post"
+    body = clean_markdown(match.group(2))
+    title = str(fm.get("title") or "").strip()
+    source = ""
+    if kind == "notes":
+        source = str(fm.get("book_title") or title)
+    if kind.startswith("exercise/"):
+        exercise = fm.get("exercise_data") or {}
+        extras = []
+        if isinstance(exercise, dict):
+            for key, label in (
+                ("distance_in_miles", "distance"),
+                ("pace_per_mile", "pace"),
+                ("average_heartrate", "average heart rate"),
+                (":temperature", "temperature"),
+                (":weathercode", "weather"),
+                (":windspeed", "wind"),
+            ):
+                value = exercise.get(key)
+                if value is not None and str(value).strip():
+                    extras.append(f"{label} {value}")
+        if extras:
+            detail = "Exercise details: " + ", ".join(extras) + "."
+            body = f"{body}\n\n{detail}".strip()
+    if not body and kind == "proverbs":
+        body = title
+    if not title and not body:
+        return None
+    return {
+        "path": str(path.relative_to(root)),
+        "title": title,
+        "date": post_date,
+        "kind": kind,
+        "url": url,
+        "text": body,
+        "rating": fm.get("rating"),
+        "source": source,
+    }
+
+
+def collect_candidates(day: dt.date, root: Path) -> list[dict]:
+    candidates = []
+    for top in POST_ROOTS:
+        base = root / top
+        if not base.exists():
+            continue
+        for dirpath, dirnames, filenames in os.walk(base):
+            dirnames[:] = [d for d in dirnames if d not in (".git", "node_modules", "_site", "vendor")]
+            if Path(dirpath).name != "_posts":
+                continue
+            for filename in filenames:
+                if not filename.endswith(".md"):
+                    continue
+                post = read_post(Path(dirpath) / filename, root)
+                if post is None:
+                    continue
+                post_date = post["date"]
+                if post_date.month != day.month or post_date.day != day.day:
+                    continue
+                # The episode looks backward: exclude posts from today or the future.
+                if post_date >= day:
+                    continue
+                candidates.append(post)
+    return candidates
+
+
+def priority(post: dict) -> int:
+    kind = post["kind"]
+    if kind == "blog":
+        return 100
+    if kind.startswith("blog/"):
+        return 92
+    if kind == "talks":
+        return 85
+    if kind == "notes":
+        return 80
+    if kind == "replies":
+        return 60
+    if kind == "proverbs":
+        return 45
+    if kind.startswith("exercise/"):
+        return 30
+    return 50
+
+
+def category_group(post: dict) -> str:
+    kind = post["kind"]
+    if kind.startswith("exercise/"):
+        return "exercise"
+    return kind
+
+
+CATEGORY_CAPS = {"notes": 3, "replies": 1, "proverbs": 1, "exercise": 1}
+
+
+def select_candidates(candidates: list[dict], limit: int = MAX_ITEMS) -> list[dict]:
+    def allowed(post: dict, chosen: list[dict]) -> bool:
+        group = category_group(post)
+        cap = CATEGORY_CAPS.get(group)
+        if cap is not None:
+            if sum(1 for item in chosen if category_group(item) == group) >= cap:
+                return False
+        if group == "notes" and post["source"]:
+            if any(
+                item["source"] == post["source"]
+                for item in chosen
+                if category_group(item) == group
+            ):
+                return False
+        return True
+
+    ranked = sorted(
+        candidates,
+        key=lambda post: (-priority(post), -len(post["text"]), post["date"], post["path"]),
+    )
+    by_year: dict[int, list[dict]] = {}
+    for post in ranked:
+        by_year.setdefault(post["date"].year, []).append(post)
+
+    chosen: list[dict] = []
+    chosen_paths: set[str] = set()
+    # Give every year a voice first, newest year first, so the episode keeps its span.
+    for year in sorted(by_year, reverse=True):
+        for post in by_year[year]:
+            if allowed(post, chosen):
+                chosen.append(post)
+                chosen_paths.add(post["path"])
+                break
+
+    for post in ranked:
+        if len(chosen) >= limit:
+            break
+        if post["path"] in chosen_paths:
+            continue
+        if allowed(post, chosen):
+            chosen.append(post)
+            chosen_paths.add(post["path"])
+
+    chosen = chosen[:limit]
+    chosen.sort(key=lambda post: (post["date"], post["path"]))
+    return chosen
+
+
+def candidate_payload(index: int, post: dict) -> dict:
+    payload = {
+        "id": index,
+        "year": post["date"].year,
+        "kind": post["kind"],
+        "title": clean_spoken(post["title"]),
+        "text": post["text"][:900],
+    }
+    if post["source"]:
+        payload["source"] = clean_spoken(post["source"])
+    if post.get("rating"):
+        payload["rating"] = post["rating"]
+    return payload
+
+
+def call_anthropic(payload: dict, model: str) -> dict | None:
+    api_key = os.environ.get("ANTHROPIC_API_KEY")
+    if not api_key:
+        log("ANTHROPIC_API_KEY is not set; using the fallback script")
+        return None
+    request_body = {
+        "model": model,
+        "max_tokens": 6000,
+        "system": SYSTEM_PROMPT,
+        "messages": [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+    }
+    body = json.dumps(request_body).encode("utf-8")
+    for attempt in range(3):
+        request = urllib.request.Request(
+            "https://api.anthropic.com/v1/messages",
+            data=body,
+            headers={
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=90) as response:
+                data = json.load(response)
+            text = "\n".join(
+                block.get("text", "")
+                for block in data.get("content", [])
+                if block.get("type") == "text"
+            )
+            parsed = extract_json(text)
+            if parsed is not None:
+                return parsed
+            log("Anthropic returned no parsable JSON; retrying")
+        except (urllib.error.URLError, TimeoutError, ValueError) as error:
+            log(f"Anthropic request failed ({type(error).__name__}); retrying")
+        time.sleep(2 + attempt * 2)
+    return None
+
+
+def extract_json(text: str) -> dict | None:
+    text = text.strip()
+    text = re.sub(r"^```(?:json)?\s*", "", text)
+    text = re.sub(r"\s*```$", "", text)
+    start = text.find("{")
+    end = text.rfind("}")
+    if start == -1 or end == -1 or end <= start:
+        return None
+    try:
+        parsed = json.loads(text[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def first_sentences(text: str, max_chars: int = 320) -> str:
+    text = clean_spoken(text)
+    if not text:
+        return ""
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    out = ""
+    for sentence in sentences:
+        candidate = f"{out} {sentence}".strip()
+        if out and len(candidate) > max_chars:
+            break
+        out = candidate
+        if len(out) >= max_chars * 0.7:
+            break
+    if len(out) > max_chars:
+        out = out[: max_chars - 3].rsplit(" ", 1)[0] + "..."
+    return out
+
+
+def fallback_script(day_label: str, chosen: list[dict]) -> dict:
+    items = []
+    for post in chosen:
+        title = clean_spoken(post["title"])
+        excerpt = first_sentences(post["text"])
+        year = post["date"].year
+        if post["kind"] == "notes" and excerpt:
+            lead = f"In {year}: {excerpt}"
+        elif post["kind"].startswith("exercise/") and excerpt:
+            lead = f"In {year}, you logged {title}. {excerpt}"
+        elif excerpt:
+            lead = f"In {year}, {title}. {excerpt}"
+        else:
+            lead = f"In {year}, {title}."
+        items.append((post, clean_spoken(lead)))
+    return {
+        "title": f"{day_label}: On this day",
+        "summary": f"{day_label}: posts from earlier years on joshbeckman.org.",
+        "intro": f"{day_label}. Here is what you wrote on this day in earlier years.",
+        "items": items,
+        "outro": f"That is {day_label}. Tomorrow, another square.",
+        "model": None,
+    }
+
+
+def script_from_llm(parsed: dict, day_label: str, chosen: list[dict], model: str) -> dict | None:
+    items = []
+    used_ids: set[int] = set()
+    raw_items = parsed.get("items")
+    if not isinstance(raw_items, list):
+        return None
+    for raw_item in raw_items:
+        if not isinstance(raw_item, dict):
+            continue
+        try:
+            index = int(raw_item.get("id"))
+        except (TypeError, ValueError):
+            continue
+        if index < 0 or index >= len(chosen) or index in used_ids:
+            continue
+        lead = clean_spoken(raw_item.get("lead") or raw_item.get("text") or "")
+        if not lead:
+            continue
+        used_ids.add(index)
+        items.append((chosen[index], lead))
+        if len(items) >= MAX_ITEMS:
+            break
+    if not items:
+        return None
+    intro = clean_spoken(parsed.get("intro"))
+    outro = clean_spoken(parsed.get("outro"))
+    summary = clean_spoken(parsed.get("summary"))
+    title = clean_spoken(parsed.get("title"))
+    if not intro or not outro:
+        return None
+    if not title:
+        title = "On this day"
+    if not title.lower().startswith(day_label.lower()):
+        title = f"{day_label}: {title}"
+    if not summary:
+        years = sorted({post["date"].year for post, _ in items})
+        span = f"{years[0]} to {years[-1]}" if len(years) > 1 else str(years[0])
+        summary = f"{day_label}: posts from {span} on joshbeckman.org."
+    return {
+        "title": title[:120],
+        "summary": summary[:300],
+        "intro": intro,
+        "items": items,
+        "outro": outro,
+        "model": model,
+    }
+
+
+def build_script(day_label: str, chosen: list[dict], model: str, no_llm: bool) -> dict:
+    if not no_llm:
+        payload = {
+            "date": day_label,
+            "instructions": (
+                "Write the podcast script from these candidate posts. Return JSON with keys: "
+                "title (a short headline, 3 to 7 words, no date), summary (one or two plain sentences), "
+                "intro (one or two short spoken sentences), items (an array of {id, lead} in chronological "
+                "order, where lead is one to three spoken sentences about that post), and outro (one or "
+                "two short spoken sentences). Cover every candidate when there are six or fewer. When "
+                "there are more than six, choose the best six to eight and return their ids. Always span "
+                "at least two years when the candidates do. Name the year in each item's lead and group "
+                "same-year posts naturally. For notes, name the source and quote the strongest line. "
+                "The intro must start with a concrete detail from one post, not 'Here is what you published'. "
+                "The outro must not invite the listener back. Keep the whole spoken script between 230 and 480 words."
+            ),
+            "candidates": [candidate_payload(i, post) for i, post in enumerate(chosen)],
+        }
+        parsed = call_anthropic(payload, model)
+        if parsed is not None:
+            script = script_from_llm(parsed, day_label, chosen, model)
+            if script is not None:
+                return script
+            log("Anthropic JSON did not fit the script shape; using the fallback script")
+    return fallback_script(day_label, chosen)
+
+
+def mmss(seconds: float) -> str:
+    minutes = int(seconds // 60)
+    secs = int(seconds % 60)
+    return f"{minutes}:{secs:02d}"
+
+
+def chapter_title(post: dict) -> str:
+    title = clean_spoken(post["title"])
+    title = re.sub(r"^Note on\s+", "", title)
+    title = re.sub(r"^\d{4}-\d{2}-\d{2}\s*(?:- |\u2014 )?", "", title)
+    if len(title) > 64:
+        title = title[:61].rstrip() + "..."
+    return f"{post['date'].year}: {title}" if title else str(post["date"].year)
+
+
+class VoiceUnavailable(RuntimeError):
+    pass
+
+
+async def _edge_save(text: str, output: Path, voice: str) -> None:
+    import edge_tts
+
+    communicator = edge_tts.Communicate(text, voice)
+    await communicator.save(str(output))
+
+
+def synthesize(text: str, output: Path, voice: str) -> None:
+    # The Edge voice endpoint drops connections often enough that a retry is the
+    # normal path. If a whole voice stays down, the caller redoes the episode with
+    # the next candidate voice so one episode never mixes voices.
+    for attempt in range(3):
+        if attempt:
+            time.sleep(2.5 + attempt * 2)
+        try:
+            asyncio.run(_edge_save(text, output, voice))
+        except Exception as error:  # edge-tts raises several unrelated types
+            log(f"edge-tts failed for {voice} (attempt {attempt + 1}): {type(error).__name__}")
+        if output.exists() and output.stat().st_size > 0:
+            time.sleep(1)
+            return
+    raise VoiceUnavailable(f"edge-tts produced no audio for {output.name} with {voice}")
+
+
+def run_ffmpeg(args: list[str]) -> None:
+    result = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg failed: {result.stderr.strip()[-500:]}")
+
+
+def probe_duration(path: Path) -> float:
+    output = subprocess.check_output(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "csv=p=0",
+            str(path),
+        ],
+        text=True,
+    ).strip()
+    return float(output)
+
+
+def _render_with_voice(
+    segments: list[tuple[str, str]], voice: str
+) -> tuple[Path, list[dict], float]:
+    tmp = Path(tempfile.mkdtemp(prefix="otd-"))
+    encoded_files = []
+    for index, (_, text) in enumerate(segments):
+        raw = tmp / f"raw-{index:02d}.mp3"
+        encoded = tmp / f"seg-{index:02d}.mp3"
+        try:
+            synthesize(text, raw, voice)
+        except VoiceUnavailable:
+            shutil.rmtree(tmp, ignore_errors=True)
+            raise
+        pad = 0.10 if index == len(segments) - 1 else 0.35
+        run_ffmpeg(
+            [
+                "-i",
+                str(raw),
+                "-af",
+                f"apad=pad_dur={pad},aresample=24000",
+                "-ac",
+                "1",
+                "-c:a",
+                "libmp3lame",
+                "-b:a",
+                "48k",
+                str(encoded),
+            ]
+        )
+        encoded_files.append(encoded)
+
+    concat_list = tmp / "list.txt"
+    concat_list.write_text(
+        "".join(f"file '{path.as_posix()}'\n" for path in encoded_files), encoding="utf-8"
+    )
+    joined = tmp / "joined.mp3"
+    run_ffmpeg(["-f", "concat", "-safe", "0", "-i", str(concat_list), "-c", "copy", str(joined)])
+    final = tmp / "final.mp3"
+    run_ffmpeg(
+        [
+            "-i",
+            str(joined),
+            "-af",
+            "loudnorm=I=-16:TP=-1.5:LRA=11",
+            "-ar",
+            "24000",
+            "-ac",
+            "1",
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            "48k",
+            str(final),
+        ]
+    )
+    durations = [probe_duration(path) for path in encoded_files]
+    total = probe_duration(final)
+    chapters = []
+    cumulative = 0.0
+    for index, (title, _) in enumerate(segments):
+        if index == 0:
+            start = 0.0
+        else:
+            # Land inside the padding just before the next segment's speech.
+            start = max(0.0, cumulative - 0.2)
+        chapters.append({"start": round(min(start, max(total - 0.5, 0.0)), 2), "title": title})
+        cumulative += durations[index]
+    return final, chapters, total
+
+
+def render_episode_audio(
+    segments: list[tuple[str, str]], destination: Path
+) -> tuple[list[dict], float, int, str]:
+    last_error: Exception | None = None
+    for voice in VOICE_CANDIDATES:
+        try:
+            final, chapters, total = _render_with_voice(segments, voice)
+        except VoiceUnavailable as error:
+            last_error = error
+            log(f"Voice {voice} is unavailable; trying the next voice")
+            continue
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(final, destination)
+        shutil.rmtree(final.parent, ignore_errors=True)
+        return chapters, total, destination.stat().st_size, voice
+    raise RuntimeError(f"No Edge voice could synthesize this episode: {last_error}")
+
+
+def esc(value: object) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def text_esc(value: object) -> str:
+    escaped = html.escape(str(value), quote=False)
+    # Keep Liquid from reading braces in a transcript. The output is HTML, so
+    # the entity still displays as the original character.
+    return escaped.replace("{", "&#123;").replace("}", "&#125;")
+
+
+def build_content_html(script: dict) -> tuple[str, list[dict]]:
+    parts = [f"<p>{text_esc(clean_spoken(script['intro']))}</p>"]
+    sources = []
+    for post, lead in script["items"]:
+        parts.append(f"<p>{text_esc(clean_spoken(lead))}</p>")
+        sources.append(
+            {
+                "title": post["title"],
+                "url": SITE_URL + post["url"],
+                "year": post["date"].year,
+            }
+        )
+    parts.append(f"<p>{text_esc(clean_spoken(script['outro']))}</p>")
+    parts.append("<h2>Posts from this day</h2>")
+    parts.append("<ul>")
+    for source in sources:
+        parts.append(
+            f'<li><a href="{esc(source["url"])}">{source["year"]}: {text_esc(source["title"])}</a></li>'
+        )
+    parts.append("</ul>")
+    return "\n".join(parts), sources
+
+
+def write_episode_page(record: dict, root: Path) -> None:
+    chapters = record["chapters"]
+    chapter_items = "\n".join(
+        '<li><a href="#" class="otd-seek" data-start="{}">{}</a> {}</li>'.format(
+            chapter["start"], mmss(chapter["start"]), text_esc(chapter["title"])
+        )
+        for chapter in chapters
+    )
+    front_matter = "\n".join(
+        [
+            "---",
+            "layout: OnThisDayEpisode",
+            f"title: {json.dumps(record['title'], ensure_ascii=False)}",
+            f"description: {json.dumps(record['summary'], ensure_ascii=False)}",
+            f"permalink: {json.dumps(record['page'])}",
+            "searchable: false",
+            "sitemap: false",
+            "on_this_day_episode: true",
+            "---",
+        ]
+    )
+    body = f"""{front_matter}
+<p><em>{text_esc(record["summary"])}</em></p>
+<audio id="otd-audio" controls preload="metadata">
+  <source src="{esc(record["audio"])}" type="audio/mpeg">
+  Your browser does not support the audio element.
+</audio>
+<ul class="otd-chapters">
+{chapter_items}
+</ul>
+{record["content_html"]}
+<script>
+document.querySelectorAll(".otd-seek").forEach(function (link) {{
+  link.addEventListener("click", function (event) {{
+    event.preventDefault();
+    var audio = document.getElementById("otd-audio");
+    audio.currentTime = parseFloat(link.dataset.start);
+    audio.play();
+    audio.scrollIntoView({{ behavior: "smooth", block: "center" }});
+  }});
+}});
+</script>
+"""
+    page_path = root / PAGE_DIR / f"{record['date']}.html"
+    page_path.parent.mkdir(parents=True, exist_ok=True)
+    page_path.write_text(body, encoding="utf-8")
+
+
+def iso_to_rfc2822(value: str) -> str:
+    parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return email.utils.format_datetime(parsed)
+
+
+def owner_email() -> str:
+    try:
+        config = yaml.safe_load((ROOT / "_config.yml").read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return ""
+    return str((config.get("author") or {}).get("email") or "")
+
+
+def build_feed(episodes: list[dict]) -> str:
+    channel_title = "On This Day"
+    channel_description = (
+        "A short daily read of what joshbeckman.org published on this date in earlier years."
+    )
+    image_url = f"{SITE_URL}/assets/img/profile-podcast.png"
+    email = owner_email()
+    owner_lines = ["    <itunes:owner>", "      <itunes:name>Josh Beckman</itunes:name>"]
+    if email:
+        owner_lines.append(f"      <itunes:email>{esc(email)}</itunes:email>")
+    owner_lines.append("    </itunes:owner>")
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" '
+        'xmlns:content="http://purl.org/rss/1.0/modules/content/" '
+        'xmlns:atom="http://www.w3.org/2005/Atom">',
+        "  <channel>",
+        f"    <title>{esc(channel_title)}</title>",
+        f"    <link>{esc(SITE_URL + '/on-this-day')}</link>",
+        f"    <description>{esc(channel_description)}</description>",
+        "    <language>en-us</language>",
+        f'    <atom:link href="{esc(SITE_URL + "/feed/on-this-day.rss")}" rel="self" type="application/rss+xml"/>',
+        "    <itunes:author>Josh Beckman</itunes:author>",
+        *owner_lines,
+        "    <itunes:explicit>false</itunes:explicit>",
+        '    <itunes:category text="Society &amp; Culture"/>',
+        "    <image>",
+        f"      <url>{esc(image_url)}</url>",
+        f"      <title>{esc(channel_title)}</title>",
+        f"      <link>{esc(SITE_URL + '/on-this-day')}</link>",
+        "    </image>",
+        f'    <itunes:image href="{esc(image_url)}"/>',
+    ]
+    for episode in episodes:
+        link = SITE_URL + episode["page"]
+        content = episode["content_html"].replace("]]>", "]]]]><![CDATA[>")
+        lines.extend(
+            [
+                "    <item>",
+                f"      <title>{esc(episode['title'])}</title>",
+                f"      <link>{esc(link)}</link>",
+                f'      <guid isPermaLink="false">on-this-day-{esc(episode["date"])}</guid>',
+                f"      <pubDate>{esc(iso_to_rfc2822(episode['pub_date']))}</pubDate>",
+                f"      <description>{esc(episode['summary'])}</description>",
+                f"      <content:encoded><![CDATA[{content}]]></content:encoded>",
+                f'      <enclosure url="{esc(SITE_URL + episode["audio"])}" length="{int(episode["audio_bytes"])}" type="audio/mpeg"/>',
+                "      <itunes:author>Josh Beckman</itunes:author>",
+                f"      <itunes:title>{esc(episode['title'])}</itunes:title>",
+                f"      <itunes:summary>{esc(episode['summary'])}</itunes:summary>",
+                f"      <itunes:duration>{mmss(float(episode['duration']))}</itunes:duration>",
+                "      <itunes:explicit>false</itunes:explicit>",
+                f'      <itunes:image href="{esc(image_url)}"/>',
+                "    </item>",
+            ]
+        )
+    lines.extend(["  </channel>", "</rss>", ""])
+    return "\n".join(lines)
+
+
+def load_episodes(root: Path) -> list[dict]:
+    path = root / DATA_FILE
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    return data if isinstance(data, list) else []
+
+
+def prune_episodes(episodes: list[dict], root: Path) -> list[dict]:
+    episodes = sorted(episodes, key=lambda item: item["date"], reverse=True)[:KEEP_EPISODES]
+    keep_dates = {item["date"] for item in episodes}
+    for folder, suffix in ((AUDIO_DIR, ".mp3"), (PAGE_DIR, ".html")):
+        directory = root / folder
+        if not directory.exists():
+            continue
+        for path in directory.glob(f"*{suffix}"):
+            if path.stem not in keep_dates:
+                path.unlink()
+    return episodes
+
+
+def write_outputs(root: Path, episodes: list[dict], new_record: dict | None = None) -> None:
+    episodes = prune_episodes(episodes, root)
+    data_path = root / DATA_FILE
+    data_path.parent.mkdir(parents=True, exist_ok=True)
+    data_path.write_text(json.dumps(episodes, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    feed_path = root / FEED_FILE
+    feed_path.parent.mkdir(parents=True, exist_ok=True)
+    feed_path.write_text(build_feed(episodes), encoding="utf-8")
+
+
+def episode_exists(record: dict, root: Path) -> bool:
+    audio = root / record["audio"].lstrip("/")
+    page = root / PAGE_DIR / f"{record['date']}.html"
+    return audio.exists() and page.exists() and (root / FEED_FILE).exists()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--date", default="", help="Episode date YYYY-MM-DD (default: today in America/Chicago)")
+    parser.add_argument("--model", default=os.environ.get("ON_THIS_DAY_MODEL", DEFAULT_MODEL))
+    parser.add_argument("--force", action="store_true", help="Regenerate an existing episode")
+    parser.add_argument("--no-llm", action="store_true", help="Skip Anthropic and use the fallback script")
+    parser.add_argument("--dry-run", action="store_true", help="Print the script without synthesizing audio")
+    parser.add_argument("--show-candidates", action="store_true", help="Print selected candidates and exit")
+    args = parser.parse_args()
+
+    if args.date:
+        try:
+            day = dt.date.fromisoformat(args.date)
+        except ValueError:
+            parser.error("--date must be YYYY-MM-DD")
+    else:
+        day = dt.datetime.now(TIMEZONE).date()
+    date_key = day.isoformat()
+    day_label = day.strftime("%B %-d")
+
+    candidates = collect_candidates(day, ROOT)
+    if not candidates:
+        log(f"No posts from earlier years on {day_label}. Nothing to generate.")
+        return 0
+    chosen = select_candidates(candidates)
+    if args.show_candidates:
+        print(
+            json.dumps(
+                [
+                    {
+                        "year": post["date"].year,
+                        "kind": post["kind"],
+                        "title": post["title"],
+                        "chars": len(post["text"]),
+                        "url": post["url"],
+                    }
+                    for post in chosen
+                ],
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+
+    existing = {item["date"]: item for item in load_episodes(ROOT)}
+    if date_key in existing and not args.force and episode_exists(existing[date_key], ROOT):
+        log(f"Episode for {date_key} already exists. Use --force to regenerate.")
+        return 0
+
+    script = build_script(day_label, chosen, args.model, args.no_llm)
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "date": date_key,
+                    "title": script["title"],
+                    "summary": script["summary"],
+                    "model": script["model"],
+                    "intro": script["intro"],
+                    "items": [
+                        {"year": post["date"].year, "title": post["title"], "lead": lead}
+                        for post, lead in script["items"]
+                    ],
+                    "outro": script["outro"],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+
+    content_html, sources = build_content_html(script)
+    segments = [("Cold open", script["intro"])] + [
+        (chapter_title(post), lead) for post, lead in script["items"]
+    ] + [("Close", script["outro"])]
+    audio_relative = (AUDIO_DIR / f"{date_key}.mp3").as_posix()
+    destination = ROOT / audio_relative
+    chapters, duration, audio_bytes, voice = render_episode_audio(segments, destination)
+    record = {
+        "date": date_key,
+        "title": script["title"],
+        "summary": script["summary"],
+        "audio": "/" + audio_relative,
+        "audio_bytes": audio_bytes,
+        "duration": round(duration, 2),
+        "page": f"/on-this-day/{date_key}/",
+        "pub_date": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "chapters": chapters,
+        "content_html": content_html,
+        "sources": sources,
+        "model": script["model"],
+        "voice": voice,
+    }
+    write_episode_page(record, ROOT)
+    episodes = [item for item in load_episodes(ROOT) if item.get("date") != date_key]
+    episodes.append(record)
+    write_outputs(ROOT, episodes, record)
+    log(
+        f"Generated {record['title']} ({mmss(duration)}, {audio_bytes} bytes, {voice}) "
+        f"from {len(script['items'])} posts"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
