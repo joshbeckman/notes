@@ -848,36 +848,53 @@ def build_content_html(script: dict) -> tuple[str, list[dict]]:
     return "\n".join(parts), sources
 
 
-def generate_episode_image(record: dict, root: Path) -> None:
+def _fc_match(pattern: str) -> str | None:
+    try:
+        output = subprocess.check_output(
+            ["fc-match", "-f", "%{file}", pattern], text=True, timeout=10
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return output if output and os.path.exists(output) else None
+
+
+def resolve_art_fonts() -> tuple[str, str]:
+    try:
+        import PIL  # noqa: F401
+    except ImportError as error:
+        raise RuntimeError("Pillow is required to render episode artwork") from error
+    bold_candidates = (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/Library/Fonts/Arial Bold.ttf",
+    )
+    regular_candidates = (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+        "/Library/Fonts/Arial.ttf",
+    )
+    bold = next((path for path in bold_candidates if os.path.exists(path)), None)
+    regular = next((path for path in regular_candidates if os.path.exists(path)), None)
+    bold = bold or _fc_match("sans-serif:style=Bold")
+    regular = regular or _fc_match("sans-serif")
+    if not bold or not regular:
+        raise RuntimeError("No bold and regular sans font found for episode artwork")
+    return bold, regular
+
+
+def generate_episode_image(
+    record: dict, root: Path, fonts: tuple[str, str] | None = None
+) -> None:
     try:
         from PIL import Image, ImageDraw, ImageFont
     except ImportError as error:
         raise RuntimeError("Pillow is required to render episode artwork") from error
 
-    bold_path = next(
-        (
-            path
-            for path in (
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-                "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-            )
-            if os.path.exists(path)
-        ),
-        None,
-    )
-    regular_path = next(
-        (
-            path
-            for path in (
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-            )
-            if os.path.exists(path)
-        ),
-        None,
-    )
-    if not bold_path or not regular_path:
-        raise RuntimeError("No bold and regular sans font found for episode artwork")
+    bold_path, regular_path = fonts or resolve_art_fonts()
 
     background = "#0D0D0D"
     white = "#FFFFFF"
@@ -909,6 +926,19 @@ def generate_episode_image(record: dict, root: Path) -> None:
         lines = []
         current = ""
         for word in text.split():
+            if text_width(word, font) > max_width:
+                if current:
+                    lines.append(current)
+                    current = ""
+                chunk = ""
+                for char in word:
+                    if chunk and text_width(chunk + char, font) > max_width:
+                        lines.append(chunk)
+                        chunk = char
+                    else:
+                        chunk += char
+                current = chunk
+                continue
             candidate = f"{current} {word}".strip()
             if text_width(candidate, font) <= max_width or not current:
                 current = candidate
@@ -941,7 +971,9 @@ def generate_episode_image(record: dict, root: Path) -> None:
     title_size = 72
     title_font = ImageFont.truetype(bold_path, title_size)
     title_lines = wrap(title, title_font)
-    while len(title_lines) > 4 and title_size > 44:
+    while (
+        len(title_lines) > 4 or any(text_width(line, title_font) > max_width for line in title_lines)
+    ) and title_size > 44:
         title_size -= 4
         title_font = ImageFont.truetype(bold_path, title_size)
         title_lines = wrap(title, title_font)
@@ -1148,11 +1180,10 @@ def validate_episode(record: object) -> dict:
     if record["page"] != f"/on-this-day/{date_value}/":
         raise ValueError(f"episode {date_value}: page path does not match the date")
     image = record.get("image")
-    if image is not None:
-        if not isinstance(image, str) or not image.strip():
-            raise ValueError(f"episode {date_value}: image must be a non-empty string")
-        if image != f"/assets/images/on-this-day/{date_value}.png":
-            raise ValueError(f"episode {date_value}: image path does not match the date")
+    if not isinstance(image, str) or not image.strip():
+        raise ValueError(f"episode {date_value}: image must be a non-empty string")
+    if image != f"/assets/images/on-this-day/{date_value}.png":
+        raise ValueError(f"episode {date_value}: image path does not match the date")
     audio_bytes = record.get("audio_bytes")
     if not isinstance(audio_bytes, int) or isinstance(audio_bytes, bool) or audio_bytes <= 0:
         raise ValueError(f"episode {date_value}: audio_bytes must be a positive integer")
@@ -1348,6 +1379,7 @@ def main() -> int:
         )
         return 0
 
+    art_fonts = resolve_art_fonts()
     content_html, sources = build_content_html(script)
     segments = [("Cold open", script["intro"])] + [
         (chapter_title(post), lead) for post, lead in script["items"]
@@ -1382,7 +1414,7 @@ def main() -> int:
         "model": script["model"],
         "voice": voice,
     }
-    generate_episode_image(record, ROOT)
+    generate_episode_image(record, ROOT, art_fonts)
     write_episode_page(record, ROOT)
     episodes = [item for item in load_episodes(ROOT) if item.get("date") != date_key]
     episodes.append(record)

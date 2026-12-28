@@ -87,7 +87,9 @@ jobs:
           record = next((item for item in records if item.get("date") == date), None)
           ready = bool(
               record
+              and isinstance(record.get("image"), str)
               and (root / record["audio"].lstrip("/")).exists()
+              and (root / record["image"].lstrip("/")).exists()
               and (root / f"on-this-day-episodes/{date}.html").exists()
           )
           print(f"ready={'true' if ready else 'false'}")
@@ -104,7 +106,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/audio/on-this-day on-this-day-episodes _data/on_this_day_episodes.json feed/on-this-day.rss
+          git add assets/audio/on-this-day assets/images/on-this-day on-this-day-episodes _data/on_this_day_episodes.json feed/on-this-day.rss
           git commit -m "new(usr): On This Day podcast for $EPISODE_DATE"
 
       - name: Push changes
