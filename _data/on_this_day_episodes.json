@@ -1,44 +1,45 @@
 [
   {
     "date": "2026-12-28",
-    "title": "December 28: Side Projects, Beans, and Charity",
-    "summary": "A side project rewritten in Go, notes on cooking beans and on friendship and charity, and a morning run in Auckland. The posts span 2015 to 2024.",
+    "title": "December 28: Side Projects, Beans, and Morning Runs",
+    "summary": "Five posts from December 28 across 2015, 2022, 2023, and 2024, covering a side project, cooking notes, a novel, and a run. The posts range from programming and cooking to fiction and exercise.",
     "audio": "/assets/audio/on-this-day/2026-12-28.mp3",
-    "audio_bytes": 490556,
-    "duration": 81.65,
+    "audio_bytes": 566730,
+    "duration": 94.3,
     "page": "/on-this-day/2026-12-28/",
-    "pub_date": "2026-12-28T15:28:45Z",
+    "image": "/assets/images/on-this-day/2026-12-28.png",
+    "pub_date": "2026-12-28T17:52:50Z",
     "chapters": [
       {
         "start": 0.0,
         "title": "Cold open"
       },
       {
-        "start": 8.36,
+        "start": 9.95,
         "title": "2015: Swiss Army Side Project"
       },
       {
-        "start": 22.87,
+        "start": 29.42,
         "title": "2022: On the Cruelty of Really Teaching Computing Science via Unive..."
       },
       {
-        "start": 33.47,
+        "start": 47.63,
         "title": "2022: Six Seasons via Joshua McFadden"
       },
       {
-        "start": 48.43,
+        "start": 60.83,
         "title": "2023: Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin"
       },
       {
-        "start": 62.17,
+        "start": 71.34,
         "title": "2024: Morning Run"
       },
       {
-        "start": 77.09,
+        "start": 87.23,
         "title": "Close"
       }
     ],
-    "content_html": "<p>\"The only people out in the morning are whale watchers and runners.\" That line opens one of your 2024 posts, and it is where this episode starts.</p>\n<p>In 2015 you posted about the podcast feed generator, one of the microservices inside Narro. It moved from Node.js to Go, and you noted that rewriting it let you \"compare languages and libraries as they tackle the exact same task.\"</p>\n<p>In 2022 you saved a note from On the Cruelty of Really Teaching Computing Science, and marked a highlight. The line that stood out: \"if we push a little harder we expect to do a little better.\"</p>\n<p>Also in 2022, a note from Six Seasons by Joshua McFadden on cooking beans. Acid keeps beans tough, so the book says never cook them in wine. The advice you kept: \"always include some of their cooking liquid\" when reheating a bowl of beans.</p>\n<p>In 2023 you shared a passage from Tomorrow, and Tomorrow, and Tomorrow by Gabrielle Zevin. Freda tells Sadie, \"It is not possible to receive charity from a friend.\" The scene turns on the line between friendship and charity.</p>\n<p>In 2024 you logged a morning run in Auckland, New Zealand, at the Urunga Plaza Pass. It covered 3.01 miles at a pace of seven minutes six seconds per mile, with an average heart rate of 149.3.</p>\n<p>Whale watchers, runners, and a pot of beans cooling in its own liquid.</p>\n<h2>Posts from this day</h2>\n<ul>\n<li><a href=\"https://www.joshbeckman.org/blog/swiss-army-side-project\">2015: Swiss Army Side Project</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/443734047\">2022: Note on On the Cruelty of Really Teaching Computing Science via University of Texas in Austin</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/443828398\">2022: Note on Six Seasons via Joshua McFadden</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/649613287\">2023: Note on Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin</a></li>\n<li><a href=\"https://www.joshbeckman.org/exercise/running/13210912449\">2024: Morning Run 🏃</a></li>\n</ul>",
+    "content_html": "<p>Start on a morning run in Auckland, where \"The only people out in the morning are whale watchers and runners.\" Five posts from this date are below, starting in 2015.</p>\n<p>In 2015, you wrote about a tiny side project, the podcast feed generator inside Narro. You rebuilt it from Node.js into Go, and that work produced a library called gopod. You noted that writing the same service several times lets you compare languages on the exact same task, and called it \"a valuable perspective.\"</p>\n<p>In 2022, you saved a note from On the Cruelty of Really Teaching Computing Science, via University of Texas in Austin. The highlighted line reads \"To the extent that we view ourselves as mechanisms, we view ourselves primarily as analogue devices: if we push a little harder we expect to do a little better.\"</p>\n<p>Also in 2022, a note from Six Seasons by Joshua McFadden covered cooking beans. The liquid left over from cooking beans is \"full of flavor and body,\" so you use it as a base for soups or to moisten pasta.</p>\n<p>In 2023, you saved a passage from Tomorrow, and Tomorrow, and Tomorrow by Gabrielle Zevin. Freda tells Sadie, \"It is not possible to receive charity from a friend.\"</p>\n<p>In 2024, you logged a morning run in Auckland, New Zealand, on the Urunga Plaza Pass. The run covered 3.01 miles at a pace of 7 minutes 6 seconds per mile, with an average heart rate of 149.3 bpm.</p>\n<p>Each of these was a small record made on one particular day. Together they show what got your attention in different years.</p>\n<h2>Posts from this day</h2>\n<ul>\n<li><a href=\"https://www.joshbeckman.org/blog/swiss-army-side-project\">2015: Swiss Army Side Project</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/443734047\">2022: Note on On the Cruelty of Really Teaching Computing Science via University of Texas in Austin</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/443828398\">2022: Note on Six Seasons via Joshua McFadden</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/649613287\">2023: Note on Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin</a></li>\n<li><a href=\"https://www.joshbeckman.org/exercise/running/13210912449\">2024: Morning Run 🏃</a></li>\n</ul>",
     "sources": [
       {
         "title": "Swiss Army Side Project",

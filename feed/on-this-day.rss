@@ -9,7 +9,6 @@
     <itunes:author>Josh Beckman</itunes:author>
     <itunes:owner>
       <itunes:name>Josh Beckman</itunes:name>
-      <itunes:email>josh@joshbeckman.org</itunes:email>
     </itunes:owner>
     <itunes:explicit>false</itunes:explicit>
     <itunes:category text="Society &amp; Culture"/>
@@ -20,18 +19,37 @@
     </image>
     <itunes:image href="https://www.joshbeckman.org/assets/img/profile-podcast.png"/>
     <item>
-      <title>December 28: Side Projects, Beans, and Charity</title>
+      <title>December 28: Side Projects, Beans, and Morning Runs</title>
       <link>https://www.joshbeckman.org/on-this-day/2026-12-28/</link>
       <guid isPermaLink="false">on-this-day-2026-12-28</guid>
-      <pubDate>Mon, 28 Dec 2026 15:28:45 +0000</pubDate>
-      <description>A side project rewritten in Go, notes on cooking beans and on friendship and charity, and a morning run in Auckland. The posts span 2015 to 2024.</description>
-      <content:encoded><![CDATA[<p>"The only people out in the morning are whale watchers and runners." That line opens one of your 2024 posts, and it is where this episode starts.</p>
-<p>In 2015 you posted about the podcast feed generator, one of the microservices inside Narro. It moved from Node.js to Go, and you noted that rewriting it let you "compare languages and libraries as they tackle the exact same task."</p>
-<p>In 2022 you saved a note from On the Cruelty of Really Teaching Computing Science, and marked a highlight. The line that stood out: "if we push a little harder we expect to do a little better."</p>
-<p>Also in 2022, a note from Six Seasons by Joshua McFadden on cooking beans. Acid keeps beans tough, so the book says never cook them in wine. The advice you kept: "always include some of their cooking liquid" when reheating a bowl of beans.</p>
-<p>In 2023 you shared a passage from Tomorrow, and Tomorrow, and Tomorrow by Gabrielle Zevin. Freda tells Sadie, "It is not possible to receive charity from a friend." The scene turns on the line between friendship and charity.</p>
-<p>In 2024 you logged a morning run in Auckland, New Zealand, at the Urunga Plaza Pass. It covered 3.01 miles at a pace of seven minutes six seconds per mile, with an average heart rate of 149.3.</p>
-<p>Whale watchers, runners, and a pot of beans cooling in its own liquid.</p>
+      <pubDate>Mon, 28 Dec 2026 17:52:50 +0000</pubDate>
+      <description>Five posts from December 28 across 2015, 2022, 2023, and 2024, covering a side project, cooking notes, a novel, and a run. The posts range from programming and cooking to fiction and exercise.
+
+Chapters:
+0:00 Cold open
+0:09 2015: Swiss Army Side Project
+0:29 2022: On the Cruelty of Really Teaching Computing Science via Unive...
+0:47 2022: Six Seasons via Joshua McFadden
+1:00 2023: Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin
+1:11 2024: Morning Run
+1:27 Close</description>
+      <content:encoded><![CDATA[<h2>Chapters</h2>
+<ol>
+<li><strong>0:00</strong> Cold open</li>
+<li><strong>0:09</strong> 2015: Swiss Army Side Project</li>
+<li><strong>0:29</strong> 2022: On the Cruelty of Really Teaching Computing Science via Unive...</li>
+<li><strong>0:47</strong> 2022: Six Seasons via Joshua McFadden</li>
+<li><strong>1:00</strong> 2023: Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin</li>
+<li><strong>1:11</strong> 2024: Morning Run</li>
+<li><strong>1:27</strong> Close</li>
+</ol>
+<p>Start on a morning run in Auckland, where "The only people out in the morning are whale watchers and runners." Five posts from this date are below, starting in 2015.</p>
+<p>In 2015, you wrote about a tiny side project, the podcast feed generator inside Narro. You rebuilt it from Node.js into Go, and that work produced a library called gopod. You noted that writing the same service several times lets you compare languages on the exact same task, and called it "a valuable perspective."</p>
+<p>In 2022, you saved a note from On the Cruelty of Really Teaching Computing Science, via University of Texas in Austin. The highlighted line reads "To the extent that we view ourselves as mechanisms, we view ourselves primarily as analogue devices: if we push a little harder we expect to do a little better."</p>
+<p>Also in 2022, a note from Six Seasons by Joshua McFadden covered cooking beans. The liquid left over from cooking beans is "full of flavor and body," so you use it as a base for soups or to moisten pasta.</p>
+<p>In 2023, you saved a passage from Tomorrow, and Tomorrow, and Tomorrow by Gabrielle Zevin. Freda tells Sadie, "It is not possible to receive charity from a friend."</p>
+<p>In 2024, you logged a morning run in Auckland, New Zealand, on the Urunga Plaza Pass. The run covered 3.01 miles at a pace of 7 minutes 6 seconds per mile, with an average heart rate of 149.3 bpm.</p>
+<p>Each of these was a small record made on one particular day. Together they show what got your attention in different years.</p>
 <h2>Posts from this day</h2>
 <ul>
 <li><a href="https://www.joshbeckman.org/blog/swiss-army-side-project">2015: Swiss Army Side Project</a></li>
@@ -40,13 +58,22 @@
 <li><a href="https://www.joshbeckman.org/notes/649613287">2023: Note on Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin</a></li>
 <li><a href="https://www.joshbeckman.org/exercise/running/13210912449">2024: Morning Run 🏃</a></li>
 </ul>]]></content:encoded>
-      <enclosure url="https://www.joshbeckman.org/assets/audio/on-this-day/2026-12-28.mp3" length="490556" type="audio/mpeg"/>
+      <enclosure url="https://www.joshbeckman.org/assets/audio/on-this-day/2026-12-28.mp3" length="566730" type="audio/mpeg"/>
       <itunes:author>Josh Beckman</itunes:author>
-      <itunes:title>December 28: Side Projects, Beans, and Charity</itunes:title>
-      <itunes:summary>A side project rewritten in Go, notes on cooking beans and on friendship and charity, and a morning run in Auckland. The posts span 2015 to 2024.</itunes:summary>
-      <itunes:duration>1:21</itunes:duration>
+      <itunes:title>December 28: Side Projects, Beans, and Morning Runs</itunes:title>
+      <itunes:summary>Five posts from December 28 across 2015, 2022, 2023, and 2024, covering a side project, cooking notes, a novel, and a run. The posts range from programming and cooking to fiction and exercise.
+
+Chapters:
+0:00 Cold open
+0:09 2015: Swiss Army Side Project
+0:29 2022: On the Cruelty of Really Teaching Computing Science via Unive...
+0:47 2022: Six Seasons via Joshua McFadden
+1:00 2023: Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin
+1:11 2024: Morning Run
+1:27 Close</itunes:summary>
+      <itunes:duration>1:34</itunes:duration>
       <itunes:explicit>false</itunes:explicit>
-      <itunes:image href="https://www.joshbeckman.org/assets/img/profile-podcast.png"/>
+      <itunes:image href="https://www.joshbeckman.org/assets/images/on-this-day/2026-12-28.png"/>
     </item>
   </channel>
 </rss>
