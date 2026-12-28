@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>On This Day</title>
+    <link>https://www.joshbeckman.org/on-this-day</link>
+    <description>A short daily read of what joshbeckman.org published on this date in earlier years.</description>
+    <language>en-us</language>
+    <atom:link href="https://www.joshbeckman.org/feed/on-this-day.rss" rel="self" type="application/rss+xml"/>
+    <itunes:author>Josh Beckman</itunes:author>
+    <itunes:owner>
+      <itunes:name>Josh Beckman</itunes:name>
+      <itunes:email>josh@joshbeckman.org</itunes:email>
+    </itunes:owner>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:category text="Society &amp; Culture"/>
+    <image>
+      <url>https://www.joshbeckman.org/assets/img/profile-podcast.png</url>
+      <title>On This Day</title>
+      <link>https://www.joshbeckman.org/on-this-day</link>
+    </image>
+    <itunes:image href="https://www.joshbeckman.org/assets/img/profile-podcast.png"/>
+    <item>
+      <title>December 28: Side Projects, Beans, and Charity</title>
+      <link>https://www.joshbeckman.org/on-this-day/2026-12-28/</link>
+      <guid isPermaLink="false">on-this-day-2026-12-28</guid>
+      <pubDate>Mon, 28 Dec 2026 15:28:45 +0000</pubDate>
+      <description>A side project rewritten in Go, notes on cooking beans and on friendship and charity, and a morning run in Auckland. The posts span 2015 to 2024.</description>
+      <content:encoded><![CDATA[<p>"The only people out in the morning are whale watchers and runners." That line opens one of your 2024 posts, and it is where this episode starts.</p>
+<p>In 2015 you posted about the podcast feed generator, one of the microservices inside Narro. It moved from Node.js to Go, and you noted that rewriting it let you "compare languages and libraries as they tackle the exact same task."</p>
+<p>In 2022 you saved a note from On the Cruelty of Really Teaching Computing Science, and marked a highlight. The line that stood out: "if we push a little harder we expect to do a little better."</p>
+<p>Also in 2022, a note from Six Seasons by Joshua McFadden on cooking beans. Acid keeps beans tough, so the book says never cook them in wine. The advice you kept: "always include some of their cooking liquid" when reheating a bowl of beans.</p>
+<p>In 2023 you shared a passage from Tomorrow, and Tomorrow, and Tomorrow by Gabrielle Zevin. Freda tells Sadie, "It is not possible to receive charity from a friend." The scene turns on the line between friendship and charity.</p>
+<p>In 2024 you logged a morning run in Auckland, New Zealand, at the Urunga Plaza Pass. It covered 3.01 miles at a pace of seven minutes six seconds per mile, with an average heart rate of 149.3.</p>
+<p>Whale watchers, runners, and a pot of beans cooling in its own liquid.</p>
+<h2>Posts from this day</h2>
+<ul>
+<li><a href="https://www.joshbeckman.org/blog/swiss-army-side-project">2015: Swiss Army Side Project</a></li>
+<li><a href="https://www.joshbeckman.org/notes/443734047">2022: Note on On the Cruelty of Really Teaching Computing Science via University of Texas in Austin</a></li>
+<li><a href="https://www.joshbeckman.org/notes/443828398">2022: Note on Six Seasons via Joshua McFadden</a></li>
+<li><a href="https://www.joshbeckman.org/notes/649613287">2023: Note on Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin</a></li>
+<li><a href="https://www.joshbeckman.org/exercise/running/13210912449">2024: Morning Run 🏃</a></li>
+</ul>]]></content:encoded>
+      <enclosure url="https://www.joshbeckman.org/assets/audio/on-this-day/2026-12-28.mp3" length="490556" type="audio/mpeg"/>
+      <itunes:author>Josh Beckman</itunes:author>
+      <itunes:title>December 28: Side Projects, Beans, and Charity</itunes:title>
+      <itunes:summary>A side project rewritten in Go, notes on cooking beans and on friendship and charity, and a morning run in Auckland. The posts span 2015 to 2024.</itunes:summary>
+      <itunes:duration>1:21</itunes:duration>
+      <itunes:explicit>false</itunes:explicit>
+      <itunes:image href="https://www.joshbeckman.org/assets/img/profile-podcast.png"/>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,49 @@
+---
+layout: OnThisDayEpisode
+title: "December 28: Side Projects, Beans, and Charity"
+description: "A side project rewritten in Go, notes on cooking beans and on friendship and charity, and a morning run in Auckland. The posts span 2015 to 2024."
+permalink: "/on-this-day/2026-12-28/"
+searchable: false
+sitemap: false
+on_this_day_episode: true
+---
+<p><em>A side project rewritten in Go, notes on cooking beans and on friendship and charity, and a morning run in Auckland. The posts span 2015 to 2024.</em></p>
+<audio id="otd-audio" controls preload="metadata">
+  <source src="/assets/audio/on-this-day/2026-12-28.mp3" type="audio/mpeg">
+  Your browser does not support the audio element.
+</audio>
+<ul class="otd-chapters">
+<li><a href="#" class="otd-seek" data-start="0.0">0:00</a> Cold open</li>
+<li><a href="#" class="otd-seek" data-start="8.36">0:08</a> 2015: Swiss Army Side Project</li>
+<li><a href="#" class="otd-seek" data-start="22.87">0:22</a> 2022: On the Cruelty of Really Teaching Computing Science via Unive...</li>
+<li><a href="#" class="otd-seek" data-start="33.47">0:33</a> 2022: Six Seasons via Joshua McFadden</li>
+<li><a href="#" class="otd-seek" data-start="48.43">0:48</a> 2023: Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin</li>
+<li><a href="#" class="otd-seek" data-start="62.17">1:02</a> 2024: Morning Run</li>
+<li><a href="#" class="otd-seek" data-start="77.09">1:17</a> Close</li>
+</ul>
+<p>"The only people out in the morning are whale watchers and runners." That line opens one of your 2024 posts, and it is where this episode starts.</p>
+<p>In 2015 you posted about the podcast feed generator, one of the microservices inside Narro. It moved from Node.js to Go, and you noted that rewriting it let you "compare languages and libraries as they tackle the exact same task."</p>
+<p>In 2022 you saved a note from On the Cruelty of Really Teaching Computing Science, and marked a highlight. The line that stood out: "if we push a little harder we expect to do a little better."</p>
+<p>Also in 2022, a note from Six Seasons by Joshua McFadden on cooking beans. Acid keeps beans tough, so the book says never cook them in wine. The advice you kept: "always include some of their cooking liquid" when reheating a bowl of beans.</p>
+<p>In 2023 you shared a passage from Tomorrow, and Tomorrow, and Tomorrow by Gabrielle Zevin. Freda tells Sadie, "It is not possible to receive charity from a friend." The scene turns on the line between friendship and charity.</p>
+<p>In 2024 you logged a morning run in Auckland, New Zealand, at the Urunga Plaza Pass. It covered 3.01 miles at a pace of seven minutes six seconds per mile, with an average heart rate of 149.3.</p>
+<p>Whale watchers, runners, and a pot of beans cooling in its own liquid.</p>
+<h2>Posts from this day</h2>
+<ul>
+<li><a href="https://www.joshbeckman.org/blog/swiss-army-side-project">2015: Swiss Army Side Project</a></li>
+<li><a href="https://www.joshbeckman.org/notes/443734047">2022: Note on On the Cruelty of Really Teaching Computing Science via University of Texas in Austin</a></li>
+<li><a href="https://www.joshbeckman.org/notes/443828398">2022: Note on Six Seasons via Joshua McFadden</a></li>
+<li><a href="https://www.joshbeckman.org/notes/649613287">2023: Note on Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin</a></li>
+<li><a href="https://www.joshbeckman.org/exercise/running/13210912449">2024: Morning Run 🏃</a></li>
+</ul>
+<script>
+document.querySelectorAll(".otd-seek").forEach(function (link) {
+  link.addEventListener("click", function (event) {
+    event.preventDefault();
+    var audio = document.getElementById("otd-audio");
+    audio.currentTime = parseFloat(link.dataset.start);
+    audio.play();
+    audio.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+});
+</script>

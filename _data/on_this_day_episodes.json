@@ -1,0 +1,72 @@
+[
+  {
+    "date": "2026-12-28",
+    "title": "December 28: Side Projects, Beans, and Charity",
+    "summary": "A side project rewritten in Go, notes on cooking beans and on friendship and charity, and a morning run in Auckland. The posts span 2015 to 2024.",
+    "audio": "/assets/audio/on-this-day/2026-12-28.mp3",
+    "audio_bytes": 490556,
+    "duration": 81.65,
+    "page": "/on-this-day/2026-12-28/",
+    "pub_date": "2026-12-28T15:28:45Z",
+    "chapters": [
+      {
+        "start": 0.0,
+        "title": "Cold open"
+      },
+      {
+        "start": 8.36,
+        "title": "2015: Swiss Army Side Project"
+      },
+      {
+        "start": 22.87,
+        "title": "2022: On the Cruelty of Really Teaching Computing Science via Unive..."
+      },
+      {
+        "start": 33.47,
+        "title": "2022: Six Seasons via Joshua McFadden"
+      },
+      {
+        "start": 48.43,
+        "title": "2023: Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin"
+      },
+      {
+        "start": 62.17,
+        "title": "2024: Morning Run"
+      },
+      {
+        "start": 77.09,
+        "title": "Close"
+      }
+    ],
+    "content_html": "<p>\"The only people out in the morning are whale watchers and runners.\" That line opens one of your 2024 posts, and it is where this episode starts.</p>\n<p>In 2015 you posted about the podcast feed generator, one of the microservices inside Narro. It moved from Node.js to Go, and you noted that rewriting it let you \"compare languages and libraries as they tackle the exact same task.\"</p>\n<p>In 2022 you saved a note from On the Cruelty of Really Teaching Computing Science, and marked a highlight. The line that stood out: \"if we push a little harder we expect to do a little better.\"</p>\n<p>Also in 2022, a note from Six Seasons by Joshua McFadden on cooking beans. Acid keeps beans tough, so the book says never cook them in wine. The advice you kept: \"always include some of their cooking liquid\" when reheating a bowl of beans.</p>\n<p>In 2023 you shared a passage from Tomorrow, and Tomorrow, and Tomorrow by Gabrielle Zevin. Freda tells Sadie, \"It is not possible to receive charity from a friend.\" The scene turns on the line between friendship and charity.</p>\n<p>In 2024 you logged a morning run in Auckland, New Zealand, at the Urunga Plaza Pass. It covered 3.01 miles at a pace of seven minutes six seconds per mile, with an average heart rate of 149.3.</p>\n<p>Whale watchers, runners, and a pot of beans cooling in its own liquid.</p>\n<h2>Posts from this day</h2>\n<ul>\n<li><a href=\"https://www.joshbeckman.org/blog/swiss-army-side-project\">2015: Swiss Army Side Project</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/443734047\">2022: Note on On the Cruelty of Really Teaching Computing Science via University of Texas in Austin</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/443828398\">2022: Note on Six Seasons via Joshua McFadden</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/649613287\">2023: Note on Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin</a></li>\n<li><a href=\"https://www.joshbeckman.org/exercise/running/13210912449\">2024: Morning Run 🏃</a></li>\n</ul>",
+    "sources": [
+      {
+        "title": "Swiss Army Side Project",
+        "url": "https://www.joshbeckman.org/blog/swiss-army-side-project",
+        "year": 2015
+      },
+      {
+        "title": "Note on On the Cruelty of Really Teaching Computing Science via University of Texas in Austin",
+        "url": "https://www.joshbeckman.org/notes/443734047",
+        "year": 2022
+      },
+      {
+        "title": "Note on Six Seasons via Joshua McFadden",
+        "url": "https://www.joshbeckman.org/notes/443828398",
+        "year": 2022
+      },
+      {
+        "title": "Note on Tomorrow, and Tomorrow, and Tomorrow via Gabrielle Zevin",
+        "url": "https://www.joshbeckman.org/notes/649613287",
+        "year": 2023
+      },
+      {
+        "title": "Morning Run 🏃",
+        "url": "https://www.joshbeckman.org/exercise/running/13210912449",
+        "year": 2024
+      }
+    ],
+    "model": "claude-haiku-5-5",
+    "voice": "en-US-BrianNeural"
+  }
+]
