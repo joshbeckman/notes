@@ -69,5 +69,85 @@
     ],
     "model": "claude-haiku-5-5",
     "voice": "en-US-BrianNeural"
+  },
+  {
+    "date": "2026-12-27",
+    "title": "December 27: Decisions, Analogies, and Other Old Notes",
+    "summary": "Six posts from 2021 through 2025, including a note on inherited building decisions, a book finished on Christmas Day, and a short trip to Auckland. The set is mostly notes and reading.",
+    "audio": "/assets/audio/on-this-day/2026-12-27.mp3",
+    "audio_bytes": 563390,
+    "duration": 93.65,
+    "page": "/on-this-day/2026-12-27/",
+    "image": "/assets/images/on-this-day/2026-12-27.png",
+    "pub_date": "2026-12-28T18:30:56Z",
+    "chapters": [
+      {
+        "start": 0.0,
+        "title": "Cold open"
+      },
+      {
+        "start": 7.76,
+        "title": "2021: The Prepared via theprepared.org"
+      },
+      {
+        "start": 19.2,
+        "title": "2022: On the Cruelty of Really Teaching Computing Science via Unive..."
+      },
+      {
+        "start": 34.23,
+        "title": "2023: Tomorrow, and Tomorrow, and Tomorrow"
+      },
+      {
+        "start": 46.25,
+        "title": "2024: Auckland, New Zealand"
+      },
+      {
+        "start": 54.9,
+        "title": "2024: String Theory by David Foster Wallace"
+      },
+      {
+        "start": 69.39,
+        "title": "2025: How We Lost Communication to Entertainment via ploum.net"
+      },
+      {
+        "start": 86.63,
+        "title": "Close"
+      }
+    ],
+    "content_html": "<p>Buildings, you once wrote, are shaped by decisions taken long ago for remote reasons. Here are six posts from this date over the years.</p>\n<p>In 2021, you saved a note from The Prepared. It says, \"We argue with anonymous predecessors and lose.\" The best we can hope for, it adds, is \"compromise with the fait accompli of the building.\"</p>\n<p>In 2022, you noted a passage from On the Cruelty of Really Teaching Computing Science. It looks back to the Middle Ages, when \"reasoning by analogy\" was rampant. The passage says a keen ear for unwarranted analogies can still catch medieval thinking today.</p>\n<p>In 2023, you finished Tomorrow, and Tomorrow, and Tomorrow on Christmas Day. Most of it was read on a plane to and from Florida. You wrote, \"I am a sucker for a story that uses format to its advantage.\"</p>\n<p>In 2024, your post on Auckland, New Zealand, was brief. You described it as \"A modern city built between the volcanoes and the sea.\"</p>\n<p>Also in 2024, you picked up String Theory by David Foster Wallace, a book your brother had recommended for years. You called it \"lovely, blooming writing on tennis.\" Soon after, you went to the ATP Auckland Open, which helped the book stick.</p>\n<p>In 2025, you saved a note from ploum.net titled How We Lost Communication to Entertainment. The note says, \"Communication networks are not profitable.\" It argues that social networks are entertainment platforms, media consumption protocols, dressed up as communication.</p>\n<p>A building, a book, a city by the sea, and a note about television. Each is a small thing you chose to keep.</p>\n<h2>Posts from this day</h2>\n<ul>\n<li><a href=\"https://www.joshbeckman.org/notes/262886164\">2021: Note on 2021-12-27 — The Prepared via theprepared.org</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/442566266\">2022: Note on On the Cruelty of Really Teaching Computing Science via University of Texas in Austin</a></li>\n<li><a href=\"https://www.joshbeckman.org/blog/reading/tomorrow-and-tomorrow-and-tomorrow\">2023: Tomorrow, and Tomorrow, and Tomorrow</a></li>\n<li><a href=\"https://www.joshbeckman.org/blog/traveling/auckland-new-zealand\">2024: Auckland, New Zealand</a></li>\n<li><a href=\"https://www.joshbeckman.org/blog/reading/string-theory-by-david-foster-wallace\">2024: String Theory by David Foster Wallace</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/970500334\">2025: Note on How We Lost Communication to Entertainment via ploum.net</a></li>\n</ul>",
+    "sources": [
+      {
+        "title": "Note on 2021-12-27 — The Prepared via theprepared.org",
+        "url": "https://www.joshbeckman.org/notes/262886164",
+        "year": 2021
+      },
+      {
+        "title": "Note on On the Cruelty of Really Teaching Computing Science via University of Texas in Austin",
+        "url": "https://www.joshbeckman.org/notes/442566266",
+        "year": 2022
+      },
+      {
+        "title": "Tomorrow, and Tomorrow, and Tomorrow",
+        "url": "https://www.joshbeckman.org/blog/reading/tomorrow-and-tomorrow-and-tomorrow",
+        "year": 2023
+      },
+      {
+        "title": "Auckland, New Zealand",
+        "url": "https://www.joshbeckman.org/blog/traveling/auckland-new-zealand",
+        "year": 2024
+      },
+      {
+        "title": "String Theory by David Foster Wallace",
+        "url": "https://www.joshbeckman.org/blog/reading/string-theory-by-david-foster-wallace",
+        "year": 2024
+      },
+      {
+        "title": "Note on How We Lost Communication to Entertainment via ploum.net",
+        "url": "https://www.joshbeckman.org/notes/970500334",
+        "year": 2025
+      }
+    ],
+    "model": "claude-haiku-5-5",
+    "voice": "en-US-BrianNeural"
   }
 ]
