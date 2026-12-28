@@ -156,7 +156,7 @@ module JoshStats
         ),
         'pages_recent' => build_pages_table(results[:pages_recent] || []),
         'pages_all' => build_pages_table(results[:pages_all] || []),
-        'referrers' => merge_referrers(results[:refs_recent] || [], results[:refs_all] || []),
+        'referrers' => merge_referrers(results[:refs_recent] || [], results[:refs_all] || [], recent_total, all_total),
         'browsers' => results[:browsers] || [],
         'systems' => results[:systems] || [],
         'locations' => results[:locations] || [],
@@ -314,6 +314,10 @@ module JoshStats
         end
         out
       end
+      max_count = out_rows.map { |row| row['count'].to_i }.max || 0
+      out_rows.each do |row|
+        row['bar_width'] = max_count.positive? ? (row['count'].to_f / max_count * 100.0).round(1) : 0
+      end
       {
         'id' => group,
         'title' => title,
@@ -335,7 +339,7 @@ module JoshStats
         selected << row
       end
       selected.sort_by! { |row| -row['count'] }
-      selected.first(10).map do |row|
+      rows = selected.first(10).map do |row|
         info = lookup_path(row['path'])
         {
           'path' => row['path'],
@@ -344,9 +348,14 @@ module JoshStats
           'count' => row['count'].to_i
         }
       end
+      max_count = rows.map { |row| row['count'].to_i }.max || 0
+      rows.each do |row|
+        row['bar_width'] = max_count.positive? ? (row['count'].to_f / max_count * 100.0).round(1) : 0
+      end
+      rows
     end
 
-    def merge_referrers(recent, all_time)
+    def merge_referrers(recent, all_time, recent_total, all_total)
       by_name = {}
       recent.each do |row|
         name = row['name'].to_s
@@ -364,7 +373,13 @@ module JoshStats
         by_name[name]['all_count'] = format_number(row['count'])
         by_name[name]['all_count_num'] = row['count'].to_i
       end
-      by_name.values.sort_by { |row| [-(row['recent_count_num'] || 0), -(row['all_count_num'] || 0), row['name']] }.first(12)
+      rows = by_name.values.sort_by { |row| [-(row['recent_count_num'] || 0), -(row['all_count_num'] || 0), row['name']] }.first(12)
+      rows.each do |row|
+        recent_share = recent_total.to_f.positive? ? (row['recent_count_num'].to_i / recent_total.to_f * 100.0) : 0.0
+        all_share = all_total.to_f.positive? ? (row['all_count_num'].to_i / all_total.to_f * 100.0) : 0.0
+        row['bar_width'] = [recent_share, all_share].max.round(1)
+      end
+      rows
     end
 
     def build_spikes(daily, chart_dates, chart_values)

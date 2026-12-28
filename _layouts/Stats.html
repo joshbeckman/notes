@@ -82,7 +82,7 @@
                     </thead>
                     <tbody>
                       {% for row in stats.referrers %}
-                      <tr>
+                      <tr class="stats-bar-row" style="--width: {{ row.bar_width }}%">
                         <td>{{ row.name }}{% if row.name == '(unknown)' %}<span class="stats-kind">direct / unknown</span>{% endif %}</td>
                         <td class="num">{% if row.recent_count %}{{ row.recent_count }} <span class="stats-pct">{{ row.recent_percent }}</span>{% else %}–{% endif %}</td>
                         <td class="num">{% if row.all_count %}{{ row.all_count }} <span class="stats-pct">{{ row.all_percent }}</span>{% else %}–{% endif %}</td>
@@ -90,7 +90,7 @@
                       {% endfor %}
                     </tbody>
                   </table>
-                  <p class="stats-caption">Most visits don't send a referrer: shares in apps, email, typed addresses, and some browsers. That's the unknown row. Search engines and sites that link here send one.</p>
+                  <p class="stats-caption">Most visits don't send a referrer: shares in apps, email, typed addresses, and some browsers. That's the unknown row. Search engines and sites that link here send one. Bars use the larger share of the two periods.</p>
                 </div>
 
                 {% include StatsPagesTable.html id="pages" title="Top pages besides writing, last 30 days" rows=stats.pages_recent %}
@@ -112,6 +112,7 @@
                   <h2>How it's counted</h2>
                   <p>This page reads the public <a href="https://joshbeckman.goatcounter.com/">GoatCounter dashboard</a> for this site. GoatCounter is a small, cookie-free script. It runs in the browser after a page loads and records a visit.</p>
                   <p>A reader who uses an ad or tracker blocker, or turns analytics off in <a href="/settings">settings</a>, is not counted. Feed readers, bots, and AI crawlers don't run JavaScript, so they aren't here either. That's why this page answers "what has been helpful?" and "how are people getting here?" and not "how many people read this?"</p>
+                  <p>Bars in the ranked tables compare each row to the largest row in that table. The bar in the referrer table uses the larger share of the two periods.</p>
                   <p><strong>Visits</strong> are page views. GoatCounter does not count unique people. A person who reads five pages counts five visits. The day boundary is GoatCounter's site setting (US Central), and today is left out because it's incomplete.</p>
                 </div>
               {% else %}

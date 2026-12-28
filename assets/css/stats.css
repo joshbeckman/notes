@@ -43,6 +43,7 @@
 .stats-table th.num, .stats-table td.num { text-align: right; white-space: nowrap; }
 .stats-table th.num { white-space: normal; }
 .stats-table td { vertical-align: top; }
+.stats-table tbody tr.stats-bar-row { background: linear-gradient(to right, var(--gc-viz-soft) var(--width), transparent var(--width)); }
 .stats-table td:first-child { overflow-wrap: anywhere; }
 .stats-path { overflow-wrap: anywhere; }
 .stats-kind, .stats-path { color: var(--c-text-alt); display: block; font-size: 12px; line-height: 1.35; margin-top: 0.15rem; }

@@ -7,7 +7,7 @@
     </thead>
     <tbody>
       {% for row in table.rows %}
-      <tr>
+      <tr class="stats-bar-row" style="--width: {{ row.bar_width }}%">
         <td><a href="{{ row.path }}">{{ row.title }}</a>{% if row.kind != '' %}<span class="stats-kind">{{ row.kind }}</span>{% endif %}</td>
         <td class="num">{{ row.visits }}</td>
       </tr>

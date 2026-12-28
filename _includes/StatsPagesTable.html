@@ -6,7 +6,7 @@
     </thead>
     <tbody>
       {% for row in include.rows %}
-      <tr>
+      <tr class="stats-bar-row" style="--width: {{ row.bar_width }}%">
         <td><a href="{{ row.path }}">{{ row.title }}</a><span class="stats-path">{{ row.path }}</span></td>
         <td class="num">{{ row.visits }}</td>
       </tr>
