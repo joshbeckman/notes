@@ -42,7 +42,7 @@
 .stats-table { table-layout: auto; width: 100%; }
 .stats-table th.num, .stats-table td.num { text-align: right; white-space: nowrap; }
 .stats-table th.num { white-space: normal; }
-.stats-table td { vertical-align: top; }
+.stats-table td { vertical-align: middle; }
 .stats-table tbody tr.stats-bar-row { background: linear-gradient(to right, var(--gc-viz-soft) var(--width), transparent var(--width)); }
 .stats-table td:first-child { overflow-wrap: anywhere; }
 .stats-path { overflow-wrap: anywhere; }
