@@ -1,0 +1,11 @@
+<div class="stats-breakdown">
+  <h3>{{ include.title }}</h3>
+  <ul class="stats-bars">
+    {% for row in include.rows %}
+    <li style="--width: {{ row.percent }}">
+      <span class="stats-bar-label">{{ row.name }}</span>
+      <span class="stats-bar-value">{{ row.count }} <small>{{ row.percent }}</small></span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
