@@ -202,5 +202,76 @@
     ],
     "model": "claude-haiku-5-5",
     "voice": "en-US-BrianNeural"
+  },
+  {
+    "date": "2026-12-26",
+    "title": "December 26: Brakes, Journals, and Back Work",
+    "summary": "Five posts from December 26 across 2022, 2024, and 2025, covering a subway signal note, a philosophy note, a journalling note, a film rating, and a back workout. The script moves through them in date order.",
+    "audio": "/assets/audio/on-this-day/2026-12-26.mp3",
+    "audio_bytes": 528848,
+    "duration": 87.92,
+    "page": "/on-this-day/2026-12-26/",
+    "image": "/assets/images/on-this-day/2026-12-26.png",
+    "pub_date": "2026-12-29T16:36:15Z",
+    "chapters": [
+      {
+        "start": 0.0,
+        "title": "Cold open"
+      },
+      {
+        "start": 9.85,
+        "title": "2022: How We Slowed the Subway Down via ~ uday schultz"
+      },
+      {
+        "start": 21.69,
+        "title": "2022: Cartesian Theater via wikipedia.org"
+      },
+      {
+        "start": 38.03,
+        "title": "2022: In Essence, Journalling Is Similar to a Psychotherapy Session..."
+      },
+      {
+        "start": 52.51,
+        "title": "2024: The Zone of Interest"
+      },
+      {
+        "start": 63.16,
+        "title": "2025: Back to Weights"
+      },
+      {
+        "start": 80.26,
+        "title": "Close"
+      }
+    ],
+    "content_html": "<p>Begin with the brakes. In 2022 you posted a note saying signal engineers need two facts about a train: how fast it can accelerate, and how quickly it can stop.</p>\n<p>That note, titled How We Slowed the Subway Down, came from uday schultz. It warns that if a train loses braking power without a rebuilt signal system, \"the whole pyramid of assumptions comes crashing down.\"</p>\n<p>Also in 2022, you noted a piece on Cartesian Theater from Wikipedia. It describes the term as coined by philosopher and cognitive scientist Daniel Dennett. The quoted passage says \"the persuasive imagery of the Cartesian Theater keeps coming back to haunt us.\"</p>\n<p>Your 2022 note on journalling starts with \"In essence, journalling is similar to a psychotherapy session.\" It argues that the clarity comes from structuring things in your head, not from the tool. It ends with burnout, and people switching to a new app.</p>\n<p>In 2024 you rated The Zone of Interest five out of five. Your review reads \"Constant, cutting contrast.\" It closes with \"One can hope they realized what the future held.\"</p>\n<p>In 2025 you wrote \"Focusing on strengthening my back for my rotator cuff recovery,\" and logged an average heart rate of 115.0bpm. The attached FITBOD screenshot lists the session's exercises, including the Hammerstrength High Row and the Machine Hip Adductor.</p>\n<p>Five posts, three years, one day. Each one is a small record of what you were thinking about, or working on, at the time.</p>\n<h2>Posts from this day</h2>\n<ul>\n<li><a href=\"https://www.joshbeckman.org/notes/442236241\">2022: Note on How We Slowed the Subway Down via ~ uday schultz</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/442273248\">2022: Note on Cartesian Theater via wikipedia.org</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/442426445\">2022: Note on In Essence, Journalling Is Similar to a Psychotherapy Session. via ycombinator.com</a></li>\n<li><a href=\"https://www.joshbeckman.org/blog/watching/letterboxd-review-749449289-the-zone-of-interest\">2024: The Zone of Interest</a></li>\n<li><a href=\"https://www.joshbeckman.org/exercise/weight-training/16847696654\">2025: Back to Weights 🏋️</a></li>\n</ul>",
+    "sources": [
+      {
+        "title": "Note on How We Slowed the Subway Down via ~ uday schultz",
+        "url": "https://www.joshbeckman.org/notes/442236241",
+        "year": 2022
+      },
+      {
+        "title": "Note on Cartesian Theater via wikipedia.org",
+        "url": "https://www.joshbeckman.org/notes/442273248",
+        "year": 2022
+      },
+      {
+        "title": "Note on In Essence, Journalling Is Similar to a Psychotherapy Session. via ycombinator.com",
+        "url": "https://www.joshbeckman.org/notes/442426445",
+        "year": 2022
+      },
+      {
+        "title": "The Zone of Interest",
+        "url": "https://www.joshbeckman.org/blog/watching/letterboxd-review-749449289-the-zone-of-interest",
+        "year": 2024
+      },
+      {
+        "title": "Back to Weights 🏋️",
+        "url": "https://www.joshbeckman.org/exercise/weight-training/16847696654",
+        "year": 2025
+      }
+    ],
+    "model": "claude-haiku-5-5",
+    "voice": "en-US-BrianNeural"
   }
 ]
