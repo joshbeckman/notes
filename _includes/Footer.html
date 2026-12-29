@@ -500,7 +500,7 @@ window.addEventListener('load', function () {
     statusLink.dataset.label = 'Fetching...';
     var headers = new Headers();
     headers.append('Authorization', 'Bearer this-is-a-read-password');
-  fetch('https://joshbeckman--5ffab9e262b911f09d000224a6c84d84.web.val.run/api', { mode: 'cors', headers: headers })
+  fetch('https://mcp.joshbeckman.org/api', { mode: 'cors', headers: headers })
         .then(response => response.json())
         .then(data => {
           statusLink.textContent = data.status;
