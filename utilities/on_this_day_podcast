@@ -19,9 +19,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 import datetime as dt
 import email.utils
 import html
+import io
 import json
 import math
 import os
@@ -33,6 +35,7 @@ import tempfile
 import time
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -52,6 +55,9 @@ PAGE_DIR = Path("on-this-day-episodes")
 
 KEEP_EPISODES = 60
 MAX_ITEMS = 8
+MAX_VISION_IMAGES_PER_POST = 2
+MAX_VISION_IMAGES = 12
+VISION_MAX_PX = 800
 POST_ROOTS = ("blog", "notes", "replies", "exercise", "proverbs", "talks")
 
 FM_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", re.S)
@@ -183,6 +189,69 @@ def jekyll_slugify_pretty(value: str) -> str:
     return "".join(out).strip("-")
 
 
+def extract_post_images(fm: dict, raw_body: str, root: Path) -> list[dict]:
+    body = raw_body.split('<div class="quoteback-footer"', 1)[0]
+    images: list[dict] = []
+    seen: set[str] = set()
+
+    def add(src: object, alt: object = "", role: str = "body") -> None:
+        src_text = str(src or "").strip()
+        if not src_text:
+            return
+        if src_text.startswith("//"):
+            src_text = "https:" + src_text
+        lowered = src_text.lower()
+        if lowered.startswith("data:") or any(
+            token in lowered
+            for token in ("favicon", "doubleclick", "googleusercontent.com/s2/favicons")
+        ):
+            return
+        alt_text = clean_spoken(alt)
+        local = None
+        if src_text.startswith("/"):
+            raw_path = html.unescape(src_text.split("?", 1)[0].split("#", 1)[0]).lstrip("/")
+            variants = [raw_path]
+            unquoted = urllib.parse.unquote(raw_path)
+            if unquoted != raw_path:
+                variants.append(unquoted)
+            root_resolved = root.resolve()
+            for path_part in variants:
+                for candidate in (root / path_part, root / "assets" / path_part):
+                    try:
+                        resolved = candidate.resolve()
+                        relative = resolved.relative_to(root_resolved)
+                    except (OSError, ValueError):
+                        continue
+                    if resolved.is_file():
+                        local = relative.as_posix()
+                        break
+                if local:
+                    break
+        key = local or src_text
+        if key in seen:
+            return
+        seen.add(key)
+        images.append({"src": src_text, "alt": alt_text, "local": local, "role": role})
+
+    fm_image = fm.get("image")
+    if isinstance(fm_image, str) and fm_image.strip():
+        fm_alt = fm.get("image_alt") or fm.get("image_description") or fm.get("image_caption") or ""
+        add(fm_image, fm_alt, "cover")
+    for match in re.finditer(
+        r'!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+["\']([^"\']*)["\'])?\s*\)', body
+    ):
+        add(match.group(2), match.group(1) or match.group(3) or "")
+    for match in re.finditer(r"<img\b[^>]*>", body, flags=re.I | re.S):
+        tag = match.group(0)
+        src_match = re.search(r'\bsrc\s*=\s*["\']([^"\']+)["\']', tag, re.I)
+        alt_match = re.search(r'\balt\s*=\s*["\']([^"\']*)["\']', tag, re.I)
+        title_match = re.search(r'\btitle\s*=\s*["\']([^"\']*)["\']', tag, re.I)
+        if src_match:
+            alt = alt_match.group(1) if alt_match else (title_match.group(1) if title_match else "")
+            add(src_match.group(1), alt)
+    return images
+
+
 def read_post(path: Path, root: Path) -> dict | None:
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")
@@ -227,6 +296,7 @@ def read_post(path: Path, root: Path) -> dict | None:
     url = "/" + "/".join([*categories, slug])
 
     kind = "/".join(dirs) or "post"
+    images = extract_post_images(fm, match.group(2), root)
     body = clean_markdown(match.group(2))
     title = str(fm.get("title") or "").strip()
     source = ""
@@ -263,6 +333,7 @@ def read_post(path: Path, root: Path) -> dict | None:
         "text": body,
         "rating": fm.get("rating"),
         "source": source,
+        "images": images,
     }
 
 
@@ -369,7 +440,7 @@ def select_candidates(candidates: list[dict], limit: int = MAX_ITEMS) -> list[di
     return chosen
 
 
-def candidate_payload(index: int, post: dict) -> dict:
+def candidate_payload(index: int, post: dict, attached_keys: set[str]) -> dict:
     payload = {
         "id": index,
         "year": post["date"].year,
@@ -381,23 +452,109 @@ def candidate_payload(index: int, post: dict) -> dict:
         payload["source"] = clean_spoken(post["source"])
     if post.get("rating"):
         payload["rating"] = post["rating"]
+    images = []
+    for image_index, image in enumerate(post.get("images") or []):
+        key = f"img-{index}-{image_index}"
+        entry = {
+            "key": key,
+            "src": image["src"],
+            "alt": image["alt"],
+            "role": image["role"],
+            "attached": key in attached_keys,
+        }
+        images.append(entry)
+    if images:
+        payload["images"] = images
     return payload
 
 
-def call_anthropic(payload: dict, model: str) -> dict | None:
+def encode_image_for_vision(path: Path) -> str | None:
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return None
+    try:
+        with Image.open(path) as image:
+            image.seek(0)
+            image = ImageOps.exif_transpose(image)
+            width, height = image.size
+            if max(width, height) < 160:
+                return None
+            if max(width, height) > VISION_MAX_PX:
+                image.thumbnail((VISION_MAX_PX, VISION_MAX_PX), Image.Resampling.LANCZOS)
+            rgb = image.convert("RGB")
+            buffer = io.BytesIO()
+            rgb.save(buffer, format="JPEG", quality=78, optimize=True)
+        return base64.b64encode(buffer.getvalue()).decode("ascii")
+    except Exception as error:
+        log(f"skip image for vision {path}: {type(error).__name__}")
+        return None
+
+
+def build_candidate_payloads(
+    chosen: list[dict], root: Path
+) -> tuple[list[dict], list[dict]]:
+    attached_keys: set[str] = set()
+    image_blocks: list[dict] = []
+    total = 0
+    for index, post in enumerate(chosen):
+        per_post = 0
+        for image_index, image in enumerate(post.get("images") or []):
+            if total >= MAX_VISION_IMAGES or per_post >= MAX_VISION_IMAGES_PER_POST:
+                break
+            local = image.get("local")
+            if not local:
+                continue
+            data = encode_image_for_vision(root / local)
+            if not data:
+                continue
+            key = f"img-{index}-{image_index}"
+            attached_keys.add(key)
+            image_blocks.append({"key": key, "post": index, "data": data})
+            per_post += 1
+            total += 1
+    payloads = [
+        candidate_payload(index, post, attached_keys)
+        for index, post in enumerate(chosen)
+    ]
+    log(f"attached {len(image_blocks)} vision images")
+    return payloads, image_blocks
+
+
+def call_anthropic(
+    payload: dict, image_blocks: list[dict], model: str
+) -> dict | None:
     api_key = os.environ.get("ANTHROPIC_API_KEY")
     if not api_key:
         warn("ANTHROPIC_API_KEY is not set; using the fallback script")
         return None
-    request_body = {
-        "model": model,
-        "max_tokens": 6000,
-        "system": SYSTEM_PROMPT,
-        "messages": [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
-    }
-    body = json.dumps(request_body).encode("utf-8")
-    for attempt in range(3):
-        request = urllib.request.Request(
+
+    def request(blocks: list[dict]) -> dict | None:
+        content: list[dict] = [
+            {"type": "text", "text": json.dumps(payload, ensure_ascii=False)}
+        ]
+        for block in blocks:
+            content.append(
+                {"type": "text", "text": f"Image {block['key']} (candidate {block['post']}):"}
+            )
+            content.append(
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": "image/jpeg",
+                        "data": block["data"],
+                    },
+                }
+            )
+        request_body = {
+            "model": model,
+            "max_tokens": 6000,
+            "system": SYSTEM_PROMPT,
+            "messages": [{"role": "user", "content": content}],
+        }
+        body = json.dumps(request_body).encode("utf-8")
+        http_request = urllib.request.Request(
             "https://api.anthropic.com/v1/messages",
             data=body,
             headers={
@@ -407,20 +564,34 @@ def call_anthropic(payload: dict, model: str) -> dict | None:
             },
             method="POST",
         )
+        with urllib.request.urlopen(http_request, timeout=90) as response:
+            data = json.load(response)
+        text = "\n".join(
+            block.get("text", "")
+            for block in data.get("content", [])
+            if block.get("type") == "text"
+        )
+        return extract_json(text)
+
+    blocks = image_blocks
+    text_only_retry = False
+    attempt = 0
+    while attempt < 3:
         try:
-            with urllib.request.urlopen(request, timeout=90) as response:
-                data = json.load(response)
-            text = "\n".join(
-                block.get("text", "")
-                for block in data.get("content", [])
-                if block.get("type") == "text"
-            )
-            parsed = extract_json(text)
+            parsed = request(blocks)
             if parsed is not None:
                 return parsed
             log("Anthropic returned no parsable JSON; retrying")
+        except urllib.error.HTTPError as error:
+            if error.code == 400 and blocks and not text_only_retry:
+                text_only_retry = True
+                blocks = []
+                log("Anthropic rejected the vision request with 400; retrying without images")
+                continue
+            log(f"Anthropic request failed ({type(error).__name__}); retrying")
         except (urllib.error.URLError, TimeoutError, ValueError) as error:
             log(f"Anthropic request failed ({type(error).__name__}); retrying")
+        attempt += 1
         time.sleep(2 + attempt * 2)
     return None
 
@@ -557,7 +728,11 @@ def script_from_llm(parsed: dict, day_label: str, chosen: list[dict], model: str
 
 
 def build_script(day_label: str, chosen: list[dict], model: str, no_llm: bool) -> dict:
+    if not no_llm and not os.environ.get("ANTHROPIC_API_KEY"):
+        warn("ANTHROPIC_API_KEY is not set; using the fallback script")
+        return fallback_script(day_label, chosen)
     if not no_llm:
+        candidates, image_blocks = build_candidate_payloads(chosen, ROOT)
         payload = {
             "date": day_label,
             "instructions": (
@@ -570,12 +745,16 @@ def build_script(day_label: str, chosen: list[dict], model: str, no_llm: bool) -
                 "at least two years when the candidates do. Name the year in each item's lead and group "
                 "same-year posts naturally. For notes, name the source and quote the strongest line. "
                 "The intro must start with a concrete detail from one post, not 'Here is what you published'. "
-                "The outro must not invite the listener back. Keep the whole spoken script between 220 and 430 words."
+                "The outro must not invite the listener back. Keep the whole spoken script between 220 and 430 words. "
+                "Candidates may include an images array with key, src, alt, role, and attached. An image with "
+                "attached true follows as an image block labeled Image <key>; use what you see in attached images. "
+                "You do not see unattached images, so only use their alt text and do not invent visual details. "
+                "Mention an image only when it adds meaning to the post."
             ),
-            "candidates": [candidate_payload(i, post) for i, post in enumerate(chosen)],
+            "candidates": candidates,
         }
         for attempt in range(2):
-            parsed = call_anthropic(payload, model)
+            parsed = call_anthropic(payload, image_blocks, model)
             if parsed is None:
                 break
             script = script_from_llm(parsed, day_label, chosen, model)
