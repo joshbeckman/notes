@@ -35,6 +35,7 @@ import tempfile
 import time
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -208,10 +209,23 @@ def extract_post_images(fm: dict, raw_body: str, root: Path) -> list[dict]:
         alt_text = clean_spoken(alt)
         local = None
         if src_text.startswith("/"):
-            path_part = src_text.split("?", 1)[0].split("#", 1)[0].lstrip("/")
-            for candidate in (root / path_part, root / "assets" / path_part):
-                if candidate.is_file():
-                    local = candidate.relative_to(root).as_posix()
+            raw_path = html.unescape(src_text.split("?", 1)[0].split("#", 1)[0]).lstrip("/")
+            variants = [raw_path]
+            unquoted = urllib.parse.unquote(raw_path)
+            if unquoted != raw_path:
+                variants.append(unquoted)
+            root_resolved = root.resolve()
+            for path_part in variants:
+                for candidate in (root / path_part, root / "assets" / path_part):
+                    try:
+                        resolved = candidate.resolve()
+                        relative = resolved.relative_to(root_resolved)
+                    except (OSError, ValueError):
+                        continue
+                    if resolved.is_file():
+                        local = relative.as_posix()
+                        break
+                if local:
                     break
         key = local or src_text
         if key in seen:
@@ -456,12 +470,13 @@ def candidate_payload(index: int, post: dict, attached_keys: set[str]) -> dict:
 
 def encode_image_for_vision(path: Path) -> str | None:
     try:
-        from PIL import Image
+        from PIL import Image, ImageOps
     except ImportError:
         return None
     try:
         with Image.open(path) as image:
             image.seek(0)
+            image = ImageOps.exif_transpose(image)
             width, height = image.size
             if max(width, height) < 160:
                 return None
@@ -502,6 +517,7 @@ def build_candidate_payloads(
         candidate_payload(index, post, attached_keys)
         for index, post in enumerate(chosen)
     ]
+    log(f"attached {len(image_blocks)} vision images")
     return payloads, image_blocks
 
 
@@ -512,30 +528,33 @@ def call_anthropic(
     if not api_key:
         warn("ANTHROPIC_API_KEY is not set; using the fallback script")
         return None
-    content: list[dict] = [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}]
-    for block in image_blocks:
-        content.append(
-            {"type": "text", "text": f"Image {block['key']} (candidate {block['post']}):"}
-        )
-        content.append(
-            {
-                "type": "image",
-                "source": {
-                    "type": "base64",
-                    "media_type": "image/jpeg",
-                    "data": block["data"],
-                },
-            }
-        )
-    request_body = {
-        "model": model,
-        "max_tokens": 6000,
-        "system": SYSTEM_PROMPT,
-        "messages": [{"role": "user", "content": content}],
-    }
-    body = json.dumps(request_body).encode("utf-8")
-    for attempt in range(3):
-        request = urllib.request.Request(
+
+    def request(blocks: list[dict]) -> dict | None:
+        content: list[dict] = [
+            {"type": "text", "text": json.dumps(payload, ensure_ascii=False)}
+        ]
+        for block in blocks:
+            content.append(
+                {"type": "text", "text": f"Image {block['key']} (candidate {block['post']}):"}
+            )
+            content.append(
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": "image/jpeg",
+                        "data": block["data"],
+                    },
+                }
+            )
+        request_body = {
+            "model": model,
+            "max_tokens": 6000,
+            "system": SYSTEM_PROMPT,
+            "messages": [{"role": "user", "content": content}],
+        }
+        body = json.dumps(request_body).encode("utf-8")
+        http_request = urllib.request.Request(
             "https://api.anthropic.com/v1/messages",
             data=body,
             headers={
@@ -545,20 +564,34 @@ def call_anthropic(
             },
             method="POST",
         )
+        with urllib.request.urlopen(http_request, timeout=90) as response:
+            data = json.load(response)
+        text = "\n".join(
+            block.get("text", "")
+            for block in data.get("content", [])
+            if block.get("type") == "text"
+        )
+        return extract_json(text)
+
+    blocks = image_blocks
+    text_only_retry = False
+    attempt = 0
+    while attempt < 3:
         try:
-            with urllib.request.urlopen(request, timeout=90) as response:
-                data = json.load(response)
-            text = "\n".join(
-                block.get("text", "")
-                for block in data.get("content", [])
-                if block.get("type") == "text"
-            )
-            parsed = extract_json(text)
+            parsed = request(blocks)
             if parsed is not None:
                 return parsed
             log("Anthropic returned no parsable JSON; retrying")
+        except urllib.error.HTTPError as error:
+            if error.code == 400 and blocks and not text_only_retry:
+                text_only_retry = True
+                blocks = []
+                log("Anthropic rejected the vision request with 400; retrying without images")
+                continue
+            log(f"Anthropic request failed ({type(error).__name__}); retrying")
         except (urllib.error.URLError, TimeoutError, ValueError) as error:
             log(f"Anthropic request failed ({type(error).__name__}); retrying")
+        attempt += 1
         time.sleep(2 + attempt * 2)
     return None
 
@@ -695,6 +728,9 @@ def script_from_llm(parsed: dict, day_label: str, chosen: list[dict], model: str
 
 
 def build_script(day_label: str, chosen: list[dict], model: str, no_llm: bool) -> dict:
+    if not no_llm and not os.environ.get("ANTHROPIC_API_KEY"):
+        warn("ANTHROPIC_API_KEY is not set; using the fallback script")
+        return fallback_script(day_label, chosen)
     if not no_llm:
         candidates, image_blocks = build_candidate_payloads(chosen, ROOT)
         payload = {
