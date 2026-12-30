@@ -1,5 +1,76 @@
 [
   {
+    "date": "2026-12-30",
+    "title": "December 30: Nothing Happens, Sore Knees, Colour",
+    "summary": "Five posts from December 30 in 2023, 2024, and 2025, covering a monster movie, an Auckland run, two film and art notes, and a style note.",
+    "audio": "/assets/audio/on-this-day/2026-12-30.mp3",
+    "audio_bytes": 499005,
+    "duration": 82.95,
+    "page": "/on-this-day/2026-12-30/",
+    "image": "/assets/images/on-this-day/2026-12-30.png",
+    "pub_date": "2026-12-30T09:58:17Z",
+    "chapters": [
+      {
+        "start": 0.0,
+        "title": "Cold open"
+      },
+      {
+        "start": 9.17,
+        "title": "2023: The Meg 2: The Trench"
+      },
+      {
+        "start": 16.82,
+        "title": "2024: Morning Run"
+      },
+      {
+        "start": 41.07,
+        "title": "2025: Marty Supreme"
+      },
+      {
+        "start": 51.48,
+        "title": "2025: Perfect Imperfection. via Gawx Art"
+      },
+      {
+        "start": 62.13,
+        "title": "2025: Artist Tom Sachs on Creating His Style Uniform via jacob gall..."
+      },
+      {
+        "start": 74.12,
+        "title": "Close"
+      }
+    ],
+    "content_html": "<p>What if someone made a creature feature where nothing happened at all? That was your 2023 verdict on this date, and you have more from December 30 in later years.</p>\n<p>In 2023, you reviewed The Meg 2: The Trench and gave it a rating of 1. The whole review was short: \"This movie.\"</p>\n<p>In 2024, you logged a morning run in Auckland, New Zealand, and wrote \"Sore knees but a nice breeze.\" The run covered 3.07 miles at a pace of 7m22s per mile, with an average heart rate of 147.2bpm. The attached photo shows a yellow pole with a purple sticker that reads \"LET'S MAKE AUCKLAND AS COLOURFUL AS ITS CHARACTERS.\"</p>\n<p>In 2025, you reviewed Marty Supreme and said you were \"riveted through this entire film.\" Your point was that \"It's not about table tennis.\" You gave it a rating of 5.</p>\n<p>Also in 2025, you saved a note from Perfect Imperfection. You said the book idea was a good inspiration, and wrote \"I respect the pursuit of making your own book.\"</p>\n<p>Your last note that year covered artist Tom Sachs and his style uniform. Since 2007, he has worn staples that \"look good and fit right,\" including a chore coat that \"looks exactly like you think it might.\"</p>\n<p>The last thing on the page is that yellow pole in Auckland, its purple sticker still asking for more colour. It stays with the sore knees and the breeze.</p>\n<h2>Posts from this day</h2>\n<ul>\n<li><a href=\"https://www.joshbeckman.org/blog/watching/the-meg-2\">2023: The Meg 2: The Trench</a></li>\n<li><a href=\"https://www.joshbeckman.org/exercise/running/13226085448\">2024: Morning Run 🏃</a></li>\n<li><a href=\"https://www.joshbeckman.org/blog/watching/letterboxd-review-1132578619-marty-supreme\">2025: Marty Supreme</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/01kdrdk4bddvrkxpa8ja2tp7f4\">2025: Perfect Imperfection. via Gawx Art</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/971690414\">2025: Note on Artist Tom Sachs on Creating His Style Uniform via jacob gallagher</a></li>\n</ul>",
+    "sources": [
+      {
+        "title": "The Meg 2: The Trench",
+        "url": "https://www.joshbeckman.org/blog/watching/the-meg-2",
+        "year": 2023
+      },
+      {
+        "title": "Morning Run 🏃",
+        "url": "https://www.joshbeckman.org/exercise/running/13226085448",
+        "year": 2024
+      },
+      {
+        "title": "Marty Supreme",
+        "url": "https://www.joshbeckman.org/blog/watching/letterboxd-review-1132578619-marty-supreme",
+        "year": 2025
+      },
+      {
+        "title": "Perfect Imperfection. via Gawx Art",
+        "url": "https://www.joshbeckman.org/notes/01kdrdk4bddvrkxpa8ja2tp7f4",
+        "year": 2025
+      },
+      {
+        "title": "Note on Artist Tom Sachs on Creating His Style Uniform via jacob gallagher",
+        "url": "https://www.joshbeckman.org/notes/971690414",
+        "year": 2025
+      }
+    ],
+    "model": "claude-haiku-5-5",
+    "voice": "en-US-AndrewNeural"
+  },
+  {
     "date": "2026-12-29",
     "title": "December 29: Snow, Data, and Pandemic Deaths",
     "summary": "This episode revisits three posts from 2021, 2022, and 2025. They cover AI data, a COVID death estimate, and a morning of snow and shoveling.",
