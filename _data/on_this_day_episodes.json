@@ -1,5 +1,58 @@
 [
   {
+    "date": "2026-12-31",
+    "title": "December 31: Effort, Hills, and Donated Stock",
+    "summary": "Three posts from December 31 across 2024 and 2025, covering a run in Auckland, a note on effort and merit, and a note on donating stock.",
+    "audio": "/assets/audio/on-this-day/2026-12-31.mp3",
+    "audio_bytes": 513412,
+    "duration": 85.37,
+    "page": "/on-this-day/2026-12-31/",
+    "image": "/assets/images/on-this-day/2026-12-31.png",
+    "pub_date": "2026-12-31T10:09:55Z",
+    "chapters": [
+      {
+        "start": 0.0,
+        "title": "Cold open"
+      },
+      {
+        "start": 8.74,
+        "title": "2024: Running up that hill"
+      },
+      {
+        "start": 29.71,
+        "title": "2025: EFFORTOCRACY via Non-Zero Sum Games Blog"
+      },
+      {
+        "start": 50.77,
+        "title": "2025: Don't Sell Stock to Donate via Jeff Kaufman's Writing"
+      },
+      {
+        "start": 76.56,
+        "title": "Close"
+      }
+    ],
+    "content_html": "<p>The journey to the foot of the volcano was worth the summit. Here are three posts from December 31, from 2024 and 2025.</p>\n<p>In 2024 you ran the Wellesley Climb in Auckland, New Zealand. You wrote that \"Futsing around with my phone to read the map was annoying but the journey to the foot of the volcano was worth the summit.\" The run covered 2.78 miles at a pace of 8m45s per mile, with an average heart rate of 142.7 bpm.</p>\n<p>In 2025 you shared a note from the Non-Zero Sum Games blog titled EFFORTOCRACY. The piece separates \"meritocracy\" from \"effortocracy,\" and you wrote that you were \"not entirely sold\" on effort as the best predictor of success. You did agree that effort is \"a better predictor of character, and that character is a better measure of goodness than success.\"</p>\n<p>Also in 2025, your note on Jeff Kaufman's writing, Don't Sell Stock to Donate, made a plain point. The note says \"there's no tax if you donate the stock directly.\" Under a bunch of assumptions, someone donating $10k could likely increase their donations by about $1k. The idea applies to all 501(c) organizations, including advocacy groups such as 501(c)4s.</p>\n<p>The photo from that Auckland run shows red flowers over a white picket fence, bright against a blue sky. It is a quiet end to the year's notes.</p>\n<h2>Posts from this day</h2>\n<ul>\n<li><a href=\"https://www.joshbeckman.org/exercise/running/13234958277\">2024: Running up that hill 🏃</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/01kdttwsdy18gtkdjm78pfhvsj\">2025: EFFORTOCRACY via Non-Zero Sum Games Blog</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/972111264\">2025: Note on Don't Sell Stock to Donate via Jeff Kaufman's Writing</a></li>\n</ul>",
+    "sources": [
+      {
+        "title": "Running up that hill 🏃",
+        "url": "https://www.joshbeckman.org/exercise/running/13234958277",
+        "year": 2024
+      },
+      {
+        "title": "EFFORTOCRACY via Non-Zero Sum Games Blog",
+        "url": "https://www.joshbeckman.org/notes/01kdttwsdy18gtkdjm78pfhvsj",
+        "year": 2025
+      },
+      {
+        "title": "Note on Don't Sell Stock to Donate via Jeff Kaufman's Writing",
+        "url": "https://www.joshbeckman.org/notes/972111264",
+        "year": 2025
+      }
+    ],
+    "model": "claude-haiku-5-5",
+    "voice": "en-US-AndrewNeural"
+  },
+  {
     "date": "2026-12-30",
     "title": "December 30: Nothing Happens, Sore Knees, Colour",
     "summary": "Five posts from December 30 in 2023, 2024, and 2025, covering a monster movie, an Auckland run, two film and art notes, and a style note.",
