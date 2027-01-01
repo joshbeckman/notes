@@ -1,5 +1,85 @@
 [
   {
+    "date": "2027-01-01",
+    "title": "January 1: Books, Bridges, Runs, and Film",
+    "summary": "Six posts from 2017 to 2026, covering a novel, a science fiction note, a bridge-building idea, customized computers, a Chicago run, and a film screening.",
+    "audio": "/assets/audio/on-this-day/2027-01-01.mp3",
+    "audio_bytes": 707904,
+    "duration": 117.75,
+    "page": "/on-this-day/2027-01-01/",
+    "image": "/assets/images/on-this-day/2027-01-01.png",
+    "pub_date": "2027-01-01T10:08:36Z",
+    "chapters": [
+      {
+        "start": 0.0,
+        "title": "Cold open"
+      },
+      {
+        "start": 10.37,
+        "title": "2017: After Reading The Undoing Project"
+      },
+      {
+        "start": 29.8,
+        "title": "2022: Permutation City via Greg Egan"
+      },
+      {
+        "start": 40.91,
+        "title": "2023: A Bridge Over a River Never Crossed via Ferd.ca"
+      },
+      {
+        "start": 59.09,
+        "title": "2023: 'Weathering Software Winter', Handmade Seattle 2022 via Hundr..."
+      },
+      {
+        "start": 79.14,
+        "title": "2024: Chicago"
+      },
+      {
+        "start": 93.32,
+        "title": "2026: Double Indemnity"
+      },
+      {
+        "start": 109.48,
+        "title": "Close"
+      }
+    ],
+    "content_html": "<p>Your brother's Christmas gift kept you reading through January 1, 2017, when you finished The Undoing Project. Six posts from this date span nearly a decade.</p>\n<p>In 2017, Michael Lewis's The Undoing Project kept you reading from December 27 through January 1. You had studied Daniel Kahneman and Amos Tversky in college, but knew nothing of their personal history. Your complaint was the structure: \"I am not a fan of jumping around time scales in a historical account of things.\"</p>\n<p>In 2022, your note on Greg Egan's Permutation City focused on the Garden-of-Eden idea. The line that stayed with you was \"you have to put it in by hand as the system's first state.\"</p>\n<p>In 2023, your note on A Bridge Over a River Never Crossed, via Ferd.ca, described falsework, the wooden frame that holds an arch until it can stand alone. Your strongest line was \"That temporary structure, even if no trace is left of it at the end, is nevertheless critical to getting a functional bridge.\"</p>\n<p>Also in 2023, a note on Weathering Software Winter from Handmade Seattle 2022, via Hundred Rabbits, argued that customizing hardware and software \"makes you care.\" Devices people could change, like the computers you assembled from Radio Shack parts, stay loved. An off-the-shelf phone often ends up in a drawer.</p>\n<p>In 2024, you logged a run at Scott Street Park in Chicago, covering 2.01 miles. Your pace was 7 minutes 45 seconds per mile, with an average heart rate of 158.5 bpm.</p>\n<p>In 2026, you reviewed Double Indemnity and wrote, \"Edward G. Robinson steals the show for me on this one.\" The screening was hard to enjoy. A projector bulb failed, causing a 3-5 minute pause about every 20 minutes. You gave the film a 4.</p>\n<p>Falsework leaves no trace at the end, but the bridge would not stand without it. Sometimes the temporary parts do the most work.</p>\n<h2>Posts from this day</h2>\n<ul>\n<li><a href=\"https://www.joshbeckman.org/blog/reading/after-reading-the-undoing-project\">2017: After Reading The Undoing Project</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/264827193\">2022: Note on Permutation City via Greg Egan</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/446918978\">2023: Note on A Bridge Over a River Never Crossed via Ferd.ca</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/447045428\">2023: Note on 'Weathering Software Winter', Handmade Seattle 2022 via Hundred Rabbits</a></li>\n<li><a href=\"https://www.joshbeckman.org/exercise/running/10475397308\">2024: Chicago 🏃</a></li>\n<li><a href=\"https://www.joshbeckman.org/blog/watching/letterboxd-review-1133277980-double-indemnity\">2026: Double Indemnity</a></li>\n</ul>",
+    "sources": [
+      {
+        "title": "After Reading The Undoing Project",
+        "url": "https://www.joshbeckman.org/blog/reading/after-reading-the-undoing-project",
+        "year": 2017
+      },
+      {
+        "title": "Note on Permutation City via Greg Egan",
+        "url": "https://www.joshbeckman.org/notes/264827193",
+        "year": 2022
+      },
+      {
+        "title": "Note on A Bridge Over a River Never Crossed via Ferd.ca",
+        "url": "https://www.joshbeckman.org/notes/446918978",
+        "year": 2023
+      },
+      {
+        "title": "Note on 'Weathering Software Winter', Handmade Seattle 2022 via Hundred Rabbits",
+        "url": "https://www.joshbeckman.org/notes/447045428",
+        "year": 2023
+      },
+      {
+        "title": "Chicago 🏃",
+        "url": "https://www.joshbeckman.org/exercise/running/10475397308",
+        "year": 2024
+      },
+      {
+        "title": "Double Indemnity",
+        "url": "https://www.joshbeckman.org/blog/watching/letterboxd-review-1133277980-double-indemnity",
+        "year": 2026
+      }
+    ],
+    "model": "claude-haiku-5-5",
+    "voice": "en-US-AndrewNeural"
+  },
+  {
     "date": "2026-12-31",
     "title": "December 31: Effort, Hills, and Donated Stock",
     "summary": "Three posts from December 31 across 2024 and 2025, covering a run in Auckland, a note on effort and merit, and a note on donating stock.",
