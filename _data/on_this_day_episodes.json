@@ -1,5 +1,67 @@
 [
   {
+    "date": "2027-01-02",
+    "title": "January 2: Sheep, Webmentions, and Calendars",
+    "summary": "Four posts from January 2 in 2025 and 2026, covering a lost run, a return to webmentions, a film review, and a calendar tool. The oldest is a short run note with a photo of blue-green needles.",
+    "audio": "/assets/audio/on-this-day/2027-01-02.mp3",
+    "audio_bytes": 498427,
+    "duration": 82.88,
+    "page": "/on-this-day/2027-01-02/",
+    "image": "/assets/images/on-this-day/2027-01-02.png",
+    "pub_date": "2027-01-02T10:08:23Z",
+    "chapters": [
+      {
+        "start": 0.0,
+        "title": "Cold open"
+      },
+      {
+        "start": 8.74,
+        "title": "2025: Sheep run"
+      },
+      {
+        "start": 26.01,
+        "title": "2026: Bringing Back Webmentions"
+      },
+      {
+        "start": 48.08,
+        "title": "2026: Sorry, Baby"
+      },
+      {
+        "start": 60.48,
+        "title": "2026: Neatocal"
+      },
+      {
+        "start": 74.29,
+        "title": "Close"
+      }
+    ],
+    "content_html": "<p>Got lost. Felt slow. Met some sheep. That is the first line of a run you logged in 2025, and it starts this day's look back.</p>\n<p>In 2025 you went out on a run in the Bay of Plenty, New Zealand. You covered 2.01 miles at eight minutes twenty-two seconds a mile, with an average heart rate of 138.5 beats per minute. The photo attached to that post shows a branch of blue-green needles.</p>\n<p>In 2026 you wrote about bringing webmentions back to your blog. You had dropped them a year and a half earlier, and you said \"I thought it was a dead end\" at the time. Recently you started seeing webmentions on your more popular posts, so you added a simple form for people to send them and turned your automations back on. The screenshot shows the comments and replies section with that form.</p>\n<p>Also in 2026, you reviewed the film Sorry, Baby and gave it four stars. You warned that the review may contain spoilers. Your strongest line was \"The baby monologue had us crying on the couch.\"</p>\n<p>Later in 2026, you shared a note about Neatocal, a web app by abetusk. You described it as \"a great little web app for generating a single page printable calendar.\" You use it for habit trackers and year visualizations.</p>\n<p>The run photo is mostly needles, crowded along one branch. That is a quiet picture to end on, with nothing to do but look at it.</p>\n<h2>Posts from this day</h2>\n<ul>\n<li><a href=\"https://www.joshbeckman.org/exercise/running/13249159544\">2025: Sheep run 🏃</a></li>\n<li><a href=\"https://www.joshbeckman.org/blog/practicing/bringing-back-webmentions\">2026: Bringing Back Webmentions</a></li>\n<li><a href=\"https://www.joshbeckman.org/blog/watching/letterboxd-review-1137443522-sorry-baby-2025\">2026: Sorry, Baby</a></li>\n<li><a href=\"https://www.joshbeckman.org/notes/neatocal\">2026: Neatocal</a></li>\n</ul>",
+    "sources": [
+      {
+        "title": "Sheep run 🏃",
+        "url": "https://www.joshbeckman.org/exercise/running/13249159544",
+        "year": 2025
+      },
+      {
+        "title": "Bringing Back Webmentions",
+        "url": "https://www.joshbeckman.org/blog/practicing/bringing-back-webmentions",
+        "year": 2026
+      },
+      {
+        "title": "Sorry, Baby",
+        "url": "https://www.joshbeckman.org/blog/watching/letterboxd-review-1137443522-sorry-baby-2025",
+        "year": 2026
+      },
+      {
+        "title": "Neatocal",
+        "url": "https://www.joshbeckman.org/notes/neatocal",
+        "year": 2026
+      }
+    ],
+    "model": "claude-haiku-5-5",
+    "voice": "en-US-AndrewNeural"
+  },
+  {
     "date": "2027-01-01",
     "title": "January 1: Books, Bridges, Runs, and Film",
     "summary": "Six posts from 2017 to 2026, covering a novel, a science fiction note, a bridge-building idea, customized computers, a Chicago run, and a film screening.",
